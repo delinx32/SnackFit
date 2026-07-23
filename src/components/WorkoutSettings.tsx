@@ -71,7 +71,7 @@ export default function WorkoutSettings() {
         </div>
       </details>
 
-      {editMode && (
+      {state.editMode && (
         <div className="day-edit-row" style={{ display: 'flex' }}>
           <label className="days-label">Days:</label>
           <span id="dayChecks" style={{ display: 'flex', gap: '4px', flexWrap: 'nowrap' }}>
