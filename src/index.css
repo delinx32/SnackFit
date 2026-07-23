@@ -1,0 +1,1414 @@
+/* ============================================================
+   SnackFit — Complete Stylesheet
+   ============================================================ */
+
+/* ============================================================
+   CSS Custom Properties & Theme
+   ============================================================ */
+:root {
+  --bg: #0f1117;
+  --bg-card: #1a1d27;
+  --bg-input: #252836;
+  --border: #2e3140;
+  --text: #e4e6f0;
+  --text-muted: #8b8fa3;
+  --accent: #6c5ce7;
+  --accent-glow: rgba(108,92,231,0.25);
+  --success: #00c897;
+  --success-bg: rgba(0,200,151,0.08);
+  --success-border: rgba(0,200,151,0.3);
+  --danger: #ff6b6b;
+  --warning: #ffd93d;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+  --transition: 0.2s ease;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --progress-bg: #252836;
+}
+
+[data-theme="light"] {
+  --bg: #f5f6fa;
+  --bg-card: #ffffff;
+  --bg-input: #f0f1f5;
+  --border: #e2e4ea;
+  --text: #1a1d27;
+  --text-muted: #6b7084;
+  --accent: #5b4cdb;
+  --accent-glow: rgba(91,76,219,0.15);
+  --success-bg: rgba(0,200,151,0.06);
+  --success-border: rgba(0,200,151,0.25);
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --progress-bg: #e8e9f0;
+}
+
+/* ============================================================
+   Reset & Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  transition: background var(--transition), color var(--transition);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+.app-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+
+/* ============================================================
+   Header
+   ============================================================ */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 0 16px;
+}
+
+.header-logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), #a29bfe);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-spacer { flex: 1; }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; height: 38px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: all var(--transition);
+}
+.icon-btn:hover { border-color: var(--accent); background: var(--bg-input); }
+
+/* ============================================================
+   Weight Inputs Row
+   ============================================================ */
+.workout-settings {
+  padding: 0 0 14px;
+}
+
+.settings-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.weight-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.weight-pill label {
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.weight-pill input {
+  width: 48px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 3px 6px;
+  font-size: 0.85rem;
+  text-align: center;
+  font-family: var(--font);
+}
+
+.weight-pill input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.weight-pill.reps-pill {
+  border-color: var(--accent);
+}
+
+.reps-value {
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.95rem;
+  min-width: 24px;
+  text-align: center;
+}
+
+/* ============================================================
+   Advance Button
+   ============================================================ */
+.advance-row {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.btn-advance {
+  padding: 14px 28px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: 0.2px;
+}
+
+.btn-advance:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+.btn-advance:active {
+  transform: translateY(0);
+}
+
+/* ============================================================
+   Advancement Config (collapsible)
+   ============================================================ */
+.advancement-config {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.advancement-summary {
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  font-weight: 500;
+  transition: color var(--transition);
+}
+
+.advancement-summary:hover {
+  color: var(--text);
+}
+
+.advancement-fields {
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 12px;
+  flex-wrap: wrap;
+}
+
+.advancement-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.advancement-field label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.advancement-field input {
+  width: 62px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px 6px;
+  font-size: 0.82rem;
+  text-align: center;
+  font-family: var(--font);
+}
+
+.advancement-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* ============================================================
+   Advance Modal
+   ============================================================ */
+.advance-section {
+  margin-bottom: 14px;
+}
+
+.advance-section h3 {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.advance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.advance-grid.col-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.advance-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.advance-field label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.advance-field input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 6px 8px;
+  font-size: 0.9rem;
+  font-family: var(--font);
+}
+
+.advance-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.advance-field .field-hint {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.advance-nonweight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.advance-nonweight-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-input);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.advance-nonweight-item .ex-name {
+  flex: 1;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.advance-nonweight-item .ex-unit {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  min-width: 32px;
+  text-align: right;
+}
+
+.advance-nonweight-item input {
+  width: 70px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px 6px;
+  font-size: 0.82rem;
+  text-align: center;
+  font-family: var(--font);
+}
+
+.advance-nonweight-item input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ============================================================
+   Progress Bar
+   ============================================================ */
+.progress-section {
+  margin-bottom: 14px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.progress-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.progress-count {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.progress-bar-outer {
+  width: 100%;
+  height: 10px;
+  background: var(--progress-bg);
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-bar-expected {
+  position: absolute;
+  left: 0; top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255,107,107,0.5), rgba(255,107,107,0.35));
+  border-radius: 5px;
+  transition: width 0.5s ease;
+  width: 0%;
+  z-index: 1;
+}
+
+.progress-bar-inner {
+  position: absolute;
+  left: 0; top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #a29bfe);
+  border-radius: 5px;
+  transition: width 0.35s ease;
+  width: 0%;
+  z-index: 2;
+}
+
+.progress-bar-inner.complete {
+  background: linear-gradient(90deg, var(--success), #00e6a8);
+}
+
+.progress-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.btn-sm {
+  font-size: 0.78rem;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all var(--transition);
+}
+
+.btn-sm:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.btn-sm.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-sm.edit-toggle {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.btn-sm.edit-toggle:hover {
+  background: var(--warning);
+  color: #1a1d27;
+  border-color: var(--warning);
+}
+
+.btn-sm.edit-toggle.active {
+  background: var(--warning);
+  color: #1a1d27;
+  border-color: var(--warning);
+}
+
+/* ============================================================
+   Edit Mode — Exercise Card Controls
+   ============================================================ */
+.exercise-card.editing {
+  border-color: var(--warning);
+}
+
+.edit-controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+
+.edit-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.edit-btn.delete-btn:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: rgba(255,107,107,0.1);
+}
+
+.edit-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.edit-btn:disabled:hover {
+  border-color: var(--border);
+  color: var(--text-muted);
+  background: var(--bg-input);
+}
+
+/* Add Exercise form */
+.add-exercise-form {
+  background: var(--bg-card);
+  border: 2px dashed var(--warning);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 4px;
+  display: none;
+}
+
+.add-exercise-form.visible {
+  display: block;
+  animation: fadeIn 0.3s ease forwards;
+}
+
+.add-exercise-form .form-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.add-exercise-form .form-row:last-child {
+  margin-bottom: 0;
+}
+
+.add-exercise-form label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.add-exercise-form input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-family: var(--font);
+  flex: 1;
+  min-width: 80px;
+}
+
+.add-exercise-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.add-exercise-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.add-exercise-form .form-group.small {
+  flex: 0 0 70px;
+  min-width: 60px;
+}
+
+.add-exercise-row {
+  margin-top: 12px;
+}
+
+.btn-add-exercise {
+  width: 100%;
+  padding: 12px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--font);
+  transition: all var(--transition);
+}
+
+.btn-add-exercise:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--bg-card);
+}
+
+/* ============================================================
+   Workout Tabs
+   ============================================================ */
+.tabs-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--font);
+  text-align: center;
+  transition: all var(--transition);
+  position: relative;
+}
+
+.tab-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.tab-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.tab-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--success);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+  animation: pulse-badge 2s infinite;
+}
+
+.tab-btn.new-workout {
+  border-style: dashed;
+  border-color: var(--success);
+  color: var(--success);
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 10px 12px;
+}
+
+.tab-btn.new-workout:hover {
+  background: var(--success-bg);
+  border-color: var(--success);
+}
+
+.tab-btn.today-tab {
+  border-color: var(--warning);
+  color: var(--warning);
+  flex: 0 0 auto;
+  min-width: 80px;
+}
+
+.tab-btn.today-tab.active {
+  background: var(--warning);
+  border-color: var(--warning);
+  color: #1a1d27;
+}
+
+.tab-btn.today-tab:hover {
+  border-color: var(--warning);
+  background: rgba(255,217,61,0.15);
+  color: #fff;
+}
+
+@keyframes pulse-badge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* ============================================================
+   Exercise Cards
+   ============================================================ */
+.exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.exercise-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: all var(--transition);
+  box-shadow: var(--shadow);
+}
+
+.exercise-card.completed {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.exercise-card:hover {
+  border-color: var(--accent);
+}
+
+.exercise-card.completed:hover {
+  border-color: var(--success);
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.exercise-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.exercise-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.reps-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.time-badge {
+  display: inline-block;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Inputs row */
+.card-inputs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+/* Weight selector row on cards */
+.weight-select-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.weight-and-sets-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.weight-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.weight-mode-select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 3px 6px;
+  font-size: 0.75rem;
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+.weight-mode-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.weight-custom-input {
+  width: 52px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 3px 6px;
+  font-size: 0.78rem;
+  text-align: center;
+  font-family: var(--font);
+}
+
+.weight-custom-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* Day badges on tabs */
+.day-badges {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.day-badge {
+  font-size: 0.55rem;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+}
+
+.day-badge.active-day {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Day checkboxes for edit mode */
+.day-edit-row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+  padding: 8px 0;
+  align-items: center;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#dayChecks {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.day-edit-row label.days-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-right: 4px;
+}
+
+.day-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--bg-input);
+  color: var(--text-muted);
+  user-select: none;
+  transition: all var(--transition);
+  min-width: 40px;
+  min-height: 38px;
+  flex-shrink: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day-check:hover { border-color: var(--accent); }
+
+.day-check.checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.day-check input { display: none; }
+
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.input-group label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.input-group input {
+  width: 56px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 5px 8px;
+  font-size: 0.82rem;
+  text-align: center;
+  font-family: var(--font);
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* Set Checkboxes */
+.sets-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.set-check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 5px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-input);
+  transition: all var(--transition);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 38px;
+}
+
+.set-check:hover {
+  border-color: var(--accent);
+}
+
+.set-check.checked {
+  background: var(--success-bg);
+  border-color: var(--success);
+  color: var(--success);
+  text-decoration: line-through;
+}
+
+.set-check.checked .check-icon {
+  opacity: 1;
+}
+
+.set-time-label {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  margin-right: 3px;
+  white-space: nowrap;
+}
+
+.check-icon {
+  font-size: 1rem;
+  opacity: 0.3;
+  transition: opacity var(--transition);
+}
+
+/* ============================================================
+   Modal
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+}
+
+.modal h2 {
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+}
+
+.modal textarea {
+  width: 100%;
+  height: 220px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 12px;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 0.78rem;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.modal textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all var(--transition);
+  background: var(--bg-card);
+  color: var(--text);
+}
+
+.btn:hover { border-color: var(--accent); }
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn.primary:hover {
+  filter: brightness(1.1);
+}
+
+.btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: transparent;
+}
+
+.btn.danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.modal-status {
+  margin-top: 10px;
+  font-size: 0.78rem;
+  padding: 8px 12px;
+  border-radius: 6px;
+  display: none;
+}
+
+.modal-status.show { display: block; }
+.modal-status.success { background: var(--success-bg); color: var(--success); }
+.modal-status.error { background: rgba(255,107,107,0.1); color: var(--danger); }
+
+/* ============================================================
+   Empty State
+   ============================================================ */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+}
+
+.empty-state .emoji { font-size: 2.5rem; margin-bottom: 10px; }
+.empty-state p { font-size: 0.9rem; }
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.app-footer {
+  text-align: center;
+  padding: 24px 0 8px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 480px) {
+  .app-container { padding: 12px 10px 24px; }
+  .header-logo { font-size: 1.25rem; }
+  .exercise-card { padding: 12px; }
+  .sets-row { gap: 4px; }
+  .set-check { font-size: 0.7rem; padding: 6px 4px; min-width: 0; }
+  .tab-btn { font-size: 0.78rem; padding: 8px 8px; }
+  .modal { padding: 16px; }
+  .card-inputs { gap: 6px; }
+  .input-group input { width: 48px; }
+}
+
+@media (min-width: 768px) {
+  .sets-row { gap: 10px; }
+}
+
+/* ============================================================
+   Animations
+   ============================================================ */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.exercise-card {
+  animation: fadeIn 0.3s ease forwards;
+}
+
+.exercise-card:nth-child(1) { animation-delay: 0s; }
+.exercise-card:nth-child(2) { animation-delay: 0.04s; }
+.exercise-card:nth-child(3) { animation-delay: 0.08s; }
+.exercise-card:nth-child(4) { animation-delay: 0.12s; }
+.exercise-card:nth-child(5) { animation-delay: 0.16s; }
+.exercise-card:nth-child(6) { animation-delay: 0.20s; }
+
+/* ============================================================
+   Progress Charts
+   ============================================================ */
+.charts-section {
+  padding: 4px 0 16px;
+}
+
+.streak-container {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+
+.streak-number {
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.streak-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.streak-label strong {
+  color: var(--text);
+  display: block;
+  font-size: 0.95rem;
+}
+
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+
+.chart-title {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 100px;
+  padding-bottom: 20px;
+  position: relative;
+}
+
+.chart-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  position: relative;
+}
+
+.chart-bar {
+  width: 100%;
+  max-width: 32px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--accent), #a29bfe);
+  transition: height 0.4s ease;
+  min-height: 2px;
+}
+
+.chart-bar-wrap .chart-bar-label {
+  font-size: 0.55rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.chart-bar-wrap .chart-bar-value {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+/* Line chart canvas */
+.chart-canvas-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.chart-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ============================================================
+   History Panel (inside modal)
+   ============================================================ */
+.history-panel {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.history-panel-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+}
+
+.history-panel-empty .emoji { font-size: 2rem; margin-bottom: 8px; }
+
+.history-entry {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.history-entry-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background var(--transition);
+  user-select: none;
+}
+
+.history-entry-header:hover { background: var(--bg-input); }
+
+.history-entry-date {
+  font-weight: 600;
+  font-size: 0.85rem;
+  min-width: 80px;
+}
+
+.history-entry-summary {
+  flex: 1;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.history-entry-toggle {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  transition: transform var(--transition);
+}
+
+.history-entry.open .history-entry-toggle {
+  transform: rotate(180deg);
+}
+
+.history-entry-detail {
+  display: none;
+  padding: 0 14px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.history-entry.open .history-entry-detail {
+  display: block;
+}
+
+.history-session {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-session:last-child { border-bottom: none; }
+
+.history-session-header {
+  font-weight: 600;
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+}
+
+.history-session-stats {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.history-ex-detail {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding-left: 12px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   Last Workout Badge
+   ============================================================ */
+.last-workout-badge {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  background: var(--bg-input);
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin-top: 4px;
+  display: inline-block;
+  line-height: 1.5;
+}
+
+.last-workout-badge strong {
+  color: var(--accent);
+}
+
+/* ============================================================
+   Print / Reduced Motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
