@@ -15,6 +15,7 @@ export interface SyncState {
 export function useRealtimeSync(
   onRemoteChange: (stored: any) => void,
   enabled: boolean,
+  saveBeforeRefresh?: () => Promise<void>,
 ) {
   const [syncState, setSyncState] = useState<SyncState>({
     status: 'idle',
@@ -34,13 +35,18 @@ export function useRealtimeSync(
     setSyncState((s) => ({ ...s, lastSyncedAt: new Date() }));
   }, []);
 
-  // Manual refresh
+  // Manual refresh — save current state first, then pull latest from remote
   const refreshNow = useCallback(async () => {
     if (reloadingRef.current) return;
     reloadingRef.current = true;
     setSyncState((s) => ({ ...s, status: 'syncing' }));
 
     try {
+      // Push any pending local changes before pulling
+      if (saveBeforeRefresh) {
+        await saveBeforeRefresh();
+      }
+
       const stored = await loadState();
       if (stored) {
         onRemoteChangeRef.current(stored);
@@ -59,7 +65,7 @@ export function useRealtimeSync(
     } finally {
       reloadingRef.current = false;
     }
-  }, []);
+  }, [saveBeforeRefresh]);
 
   // Subscribe to realtime changes
   useEffect(() => {

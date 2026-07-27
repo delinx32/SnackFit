@@ -712,9 +712,16 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'RELOAD_FROM_REMOTE', stored });
   }, []);
 
+  // Save-before-refresh callback: flush current state to Supabase before pulling remote data
+  const saveBeforeRefresh = useCallback(async () => {
+    await saveState(stateRef.current);
+    markSavedRef.current();
+  }, []);
+
   const { syncState, markSaved, refreshNow } = useRealtimeSync(
     handleRemoteChange,
     !loading,
+    saveBeforeRefresh,
   );
   markSavedRef.current = markSaved;
 
