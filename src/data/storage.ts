@@ -429,6 +429,14 @@ export async function loadState(): Promise<StoredData | null> {
 export async function migrateFromLocalStorage(): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
 
+  // Only migrate when the user is authenticated — unauthenticated
+  // migrations push device-only data that can't be shared across devices
+  // and risk overwriting good cloud data with stale local data.
+  if (!isCachedAuth()) {
+    console.log('SnackFit: migration skipped — not authenticated');
+    return false;
+  }
+
   const deviceId = getDeviceId();
 
   const { data: existing } = await supabase

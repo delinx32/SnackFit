@@ -5,7 +5,7 @@ import { todayKey, getSuggestedWorkout, buildDefaultSetTimes } from '../utils/da
 import { generateId } from '../utils/helpers';
 import { upsertDailyHistory, compressHistory } from '../utils/history';
 import { useRealtimeSync } from './useRealtimeSync';
-import { isSupabaseConfigured } from '../data/supabase';
+import { isSupabaseConfigured, isCachedAuth, getCachedUserId, supabase } from '../data/supabase';
 import type { SyncState } from './useRealtimeSync';
 import type { AppState, StoredData, WorkoutConfig, TrackType, WorkoutState, WaterSchedule, TaskItem } from '../types';
 
@@ -702,36 +702,22 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, []);
 
-  // Auto-save on state changes (skip during initial load and edit mode)
-  const savePendingRef = useRef(false);
+  // ── Explicit save helper (only called on task completion / done editing) ──
   const markSavedRef = useRef<() => void>(() => {});
 
-  useEffect(() => {
-    if (loading) return; // Don't save during initial load
-    if (state.editMode) return; // Don't auto-save during edit mode — save on exit instead
-    // Debounce saves to avoid flooding Supabase on rapid changes
-    savePendingRef.current = true;
-    const timer = setTimeout(() => {
-      savePendingRef.current = false;
-      console.log('SnackFit: auto-saving...');
+  const triggerSave = useCallback(() => {
+    if (loading) return;
+    // Use setTimeout to let the reducer update stateRef before we read it
+    setTimeout(() => {
+      console.log('SnackFit: saving...');
       saveState(stateRef.current).then(() => {
         markSavedRef.current();
-        console.log('SnackFit: auto-save complete');
+        console.log('SnackFit: save complete');
       }).catch((e) => {
-        console.error('SnackFit: auto-save error', e);
+        console.error('SnackFit: save error', e);
       });
-    }, 500);
-    return () => {
-      clearTimeout(timer);
-      // Flush pending save on unmount
-      if (savePendingRef.current) {
-        saveState(stateRef.current).then(() => {
-          markSavedRef.current();
-        });
-        savePendingRef.current = false;
-      }
-    };
-  }, [state, loading]);
+    }, 0);
+  }, [loading]);
 
   // ── Cross-device realtime sync ──────────────────────────
   const handleRemoteChange = useCallback((stored: StoredData | null) => {
@@ -744,12 +730,41 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     markSavedRef.current();
   }, []);
 
+  // Track auth state version to force realtime subscription rebuild on sign-in/out
+  const [authVersion, setAuthVersion] = useState(0);
+
   const { syncState, markSaved, refreshNow } = useRealtimeSync(
     handleRemoteChange,
     !loading,
     saveBeforeRefresh,
+    authVersion,
   );
   markSavedRef.current = markSaved;
+
+  // ── Reload from Supabase when auth state changes ──────────
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event) => {
+      console.log('SnackFit: auth state changed', event);
+      setAuthVersion(v => v + 1);
+
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        // Give linkDeviceData time to complete before reloading
+        await new Promise(r => setTimeout(r, 800));
+        const stored = await loadState();
+        if (stored) {
+          dispatch({ type: 'RELOAD_FROM_REMOTE', stored });
+          console.log('SnackFit: reloaded state after sign-in');
+        }
+      }
+      if (event === 'SIGNED_OUT') {
+        // Reload by device_id (unauthenticated)
+        const stored = await loadState();
+        dispatch({ type: 'RELOAD_FROM_REMOTE', stored });
+        console.log('SnackFit: reloaded state after sign-out');
+      }
+    });
+    return () => { subscription.unsubscribe(); };
+  }, []);
 
   // Day rollover check
   useEffect(() => {
@@ -772,9 +787,19 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
 
   const actions = {
     setActiveWorkout: useCallback((workout) => dispatch({ type: 'SET_ACTIVE_WORKOUT', workout }), []),
-    toggleSet: useCallback((exId, setIdx, workoutKey) => dispatch({ type: 'TOGGLE_SET', exId, setIdx, workoutKey }), []),
+    toggleSet: useCallback((exId, setIdx, workoutKey) => {
+      dispatch({ type: 'TOGGLE_SET', exId, setIdx, workoutKey });
+      triggerSave();
+    }, [triggerSave]),
     toggleTheme: useCallback(() => dispatch({ type: 'TOGGLE_THEME' }), []),
-    toggleEditMode: useCallback(() => dispatch({ type: 'TOGGLE_EDIT_MODE' }), []),
+    toggleEditMode: useCallback(() => {
+      dispatch({ type: 'TOGGLE_EDIT_MODE' });
+      // Save when exiting edit mode (editMode flips from true to false)
+      // stateRef isn't updated yet, so check the pre-dispatch value
+      if (stateRef.current.editMode) {
+        triggerSave();
+      }
+    }, [triggerSave]),
     setWeight: useCallback((field, value) => dispatch({ type: 'SET_WEIGHT', field, value }), []),
     setReps: useCallback((value) => dispatch({ type: 'SET_REPS', value }), []),
     setAdvancement: useCallback((field, value) => dispatch({ type: 'SET_ADVANCEMENT', field, value }), []),
@@ -782,9 +807,14 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     setExerciseCustomValue: useCallback((exId, value) => dispatch({ type: 'SET_EXERCISE_CUSTOM_VALUE', exId, value }), []),
     setExerciseTrackType: useCallback((exId, trackType) => dispatch({ type: 'SET_EXERCISE_TRACK_TYPE', exId, trackType }), []),
     setSetTime: useCallback((exId, setIdx, time) => dispatch({ type: 'SET_SET_TIME', exId, setIdx, time }), []),
-    resetDailyProgress: useCallback(() => dispatch({ type: 'RESET_DAILY_PROGRESS' }), []),
-    advanceWorkout: useCallback((newReps, newLowWeight, newHighWeight, nonWeightValues) =>
-      dispatch({ type: 'ADVANCE_WORKOUT', newReps, newLowWeight, newHighWeight, nonWeightValues }), []),
+    resetDailyProgress: useCallback(() => {
+      dispatch({ type: 'RESET_DAILY_PROGRESS' });
+      triggerSave();
+    }, [triggerSave]),
+    advanceWorkout: useCallback((newReps, newLowWeight, newHighWeight, nonWeightValues) => {
+      dispatch({ type: 'ADVANCE_WORKOUT', newReps, newLowWeight, newHighWeight, nonWeightValues });
+      triggerSave();
+    }, [triggerSave]),
     addExercise: useCallback((name, sets, desc, trackType, defaultTarget) =>
       dispatch({ type: 'ADD_EXERCISE', name, sets, desc, trackType, defaultTarget }), []),
     deleteExercise: useCallback((exId) => dispatch({ type: 'DELETE_EXERCISE', exId }), []),
@@ -796,14 +826,35 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     addWaterSchedule: useCallback((schedule) => dispatch({ type: 'ADD_WATER_SCHEDULE', schedule }), []),
     updateWaterSchedule: useCallback((schedule) => dispatch({ type: 'UPDATE_WATER_SCHEDULE', schedule }), []),
     deleteWaterSchedule: useCallback((scheduleId) => dispatch({ type: 'DELETE_WATER_SCHEDULE', scheduleId }), []),
-    toggleWaterCard: useCallback((scheduleId, cardIdx) => dispatch({ type: 'TOGGLE_WATER_CARD', scheduleId, cardIdx }), []),
+    toggleWaterCard: useCallback((scheduleId, cardIdx) => {
+      dispatch({ type: 'TOGGLE_WATER_CARD', scheduleId, cardIdx });
+      triggerSave();
+    }, [triggerSave]),
     setWorkoutIcon: useCallback((workout, icon) => dispatch({ type: 'SET_WORKOUT_ICON', workout, icon }), []),
-    addTask: useCallback((task) => dispatch({ type: 'ADD_TASK', task }), []),
-    updateTask: useCallback((task) => dispatch({ type: 'UPDATE_TASK', task }), []),
-    deleteTask: useCallback((taskId) => dispatch({ type: 'DELETE_TASK', taskId }), []),
-    toggleTaskComplete: useCallback((taskId) => dispatch({ type: 'TOGGLE_TASK_COMPLETE', taskId }), []),
-    toggleTaskListItem: useCallback((taskId, itemId) => dispatch({ type: 'TOGGLE_TASK_LIST_ITEM', taskId, itemId }), []),
-    addTaskListItem: useCallback((taskId, text) => dispatch({ type: 'ADD_TASK_LIST_ITEM', taskId, text }), []),
+    addTask: useCallback((task) => {
+      dispatch({ type: 'ADD_TASK', task });
+      triggerSave();
+    }, [triggerSave]),
+    updateTask: useCallback((task) => {
+      dispatch({ type: 'UPDATE_TASK', task });
+      triggerSave();
+    }, [triggerSave]),
+    deleteTask: useCallback((taskId) => {
+      dispatch({ type: 'DELETE_TASK', taskId });
+      triggerSave();
+    }, [triggerSave]),
+    toggleTaskComplete: useCallback((taskId) => {
+      dispatch({ type: 'TOGGLE_TASK_COMPLETE', taskId });
+      triggerSave();
+    }, [triggerSave]),
+    toggleTaskListItem: useCallback((taskId, itemId) => {
+      dispatch({ type: 'TOGGLE_TASK_LIST_ITEM', taskId, itemId });
+      triggerSave();
+    }, [triggerSave]),
+    addTaskListItem: useCallback((taskId, text) => {
+      dispatch({ type: 'ADD_TASK_LIST_ITEM', taskId, text });
+      triggerSave();
+    }, [triggerSave]),
   };
 
   return (

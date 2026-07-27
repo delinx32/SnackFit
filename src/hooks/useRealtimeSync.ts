@@ -16,6 +16,7 @@ export function useRealtimeSync(
   onRemoteChange: (stored: any) => void,
   enabled: boolean,
   saveBeforeRefresh?: () => Promise<void>,
+  authVersion?: number,
 ) {
   const [syncState, setSyncState] = useState<SyncState>({
     status: 'idle',
@@ -139,7 +140,7 @@ export function useRealtimeSync(
       if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(channel);
     };
-  }, [enabled, refreshNow]);
+  }, [enabled, refreshNow, authVersion]);
 
   return { syncState, markSaved, refreshNow };
 }
