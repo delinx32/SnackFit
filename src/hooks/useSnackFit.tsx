@@ -691,8 +691,12 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     savePendingRef.current = true;
     const timer = setTimeout(() => {
       savePendingRef.current = false;
+      console.log('SnackFit: auto-saving...');
       saveState(stateRef.current).then(() => {
         markSavedRef.current();
+        console.log('SnackFit: auto-save complete');
+      }).catch((e) => {
+        console.error('SnackFit: auto-save error', e);
       });
     }, 500);
     return () => {

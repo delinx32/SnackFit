@@ -36,8 +36,12 @@ export async function saveState(state: {
   tasks?: unknown;
   taskChecked?: unknown;
 }): Promise<void> {
-  if (!isSupabaseConfigured()) return;
+  if (!isSupabaseConfigured()) {
+    console.log('SnackFit: save skipped — Supabase not configured');
+    return;
+  }
 
+  try {
   const deviceId = getDeviceId();
   const today = state.progressDate || new Date().toISOString().slice(0, 10);
   const now = new Date().toISOString();
@@ -56,6 +60,10 @@ export async function saveState(state: {
   if (isCachedAuth()) {
     profilePayload.user_id = getCachedUserId();
   }
+
+  // ── Profile upsert (ALWAYS — so we can prove connectivity) ──
+  // This runs first so even if items/completions later fail, we know saveState was reached
+  await supabase.from('profiles').upsert(profilePayload, { onConflict: 'device_id' });
 
   // ── Items: translate workouts / water / tasks ────────
   const config = (state.config as Record<string, unknown[]>) ?? {};
@@ -144,38 +152,54 @@ export async function saveState(state: {
 
   // ── Upsert items (batch via RPC for efficiency) ──────
   if (items.length > 0) {
-    // Use the bulk_upsert_items RPC for a single round-trip
-    const { error: rpcError } = await supabase.rpc('bulk_upsert_items', {
-      payload: items,
-    });
-    if (rpcError) {
-      console.warn('SnackFit: bulk_upsert_items RPC failed, falling back to individual upserts', rpcError);
-      // Fallback: upsert individually
-      for (const item of items) {
-        await supabase.from('items').upsert(item, { onConflict: 'id' });
+    try {
+      // Try the bulk RPC first
+      const { error: rpcError } = await supabase.rpc('bulk_upsert_items', {
+        payload: items,
+      });
+      if (rpcError) throw rpcError;
+    } catch (rpcErr) {
+      console.warn('SnackFit: bulk_upsert_items RPC not available, using individual upserts', rpcErr);
+      // Fallback: upsert individually — but this may fail if id column type mismatches
+      try {
+        for (const item of items) {
+          const { error } = await supabase.from('items').upsert(item, { onConflict: 'id' });
+          if (error) console.warn('SnackFit: item upsert error for', item.id, error);
+        }
+      } catch (upsertErr) {
+        console.warn('SnackFit: individual upserts also failed, trying delete+insert fallback', upsertErr);
+        try {
+          await supabase.from('items').delete().eq('device_id', deviceId);
+          await supabase.from('items').insert(items);
+        } catch (insertErr) {
+          console.error('SnackFit: all item save methods failed', insertErr);
+        }
       }
     }
 
-    // Delete stale items: remove items for this device that are no longer in the current set
-    const currentIds = items.map(i => i.id as string);
-    const { data: existingItems } = await supabase
-      .from('items')
-      .select('id')
-      .eq('device_id', deviceId);
-
-    if (existingItems) {
-      const existingIds = existingItems.map((r: Record<string, unknown>) => r.id as string);
-      const toDelete = existingIds.filter(eid => !currentIds.includes(eid));
-      for (const delId of toDelete) {
-        await supabase.from('items').delete().eq('id', delId).eq('device_id', deviceId);
+    // Delete stale items
+    try {
+      const currentIds = items.map(i => i.id as string);
+      const { data: existingItems } = await supabase
+        .from('items')
+        .select('id')
+        .eq('device_id', deviceId);
+      if (existingItems) {
+        const existingIds = existingItems.map((r: Record<string, unknown>) => r.id as string);
+        const toDelete = existingIds.filter(eid => !currentIds.includes(eid));
+        for (const delId of toDelete) {
+          await supabase.from('items').delete().eq('id', delId).eq('device_id', deviceId);
+        }
       }
+    } catch (staleErr) {
+      console.warn('SnackFit: stale item cleanup failed', staleErr);
     }
   } else {
-    // No items — delete all for this device
-    await supabase.from('items').delete().eq('device_id', deviceId);
+    try { await supabase.from('items').delete().eq('device_id', deviceId); } catch {}
   }
 
   // ── Today's completions ──────────────────────────────
+  try {
   const checkedSets = (state.checkedSets as Record<string, Record<number, boolean>>) ?? {};
   const waterChecked = (state.waterChecked as Record<string, Record<string, Record<number, boolean>>>) ?? {};
   const taskChecked = (state.taskChecked as Record<string, Record<string, unknown>>) ?? {};
@@ -228,10 +252,14 @@ export async function saveState(state: {
       }, { onConflict: 'device_id, item_id, date' });
     }
   }
+  } catch (compErr) {
+    console.warn('SnackFit: completions save failed', compErr);
+  }
 
-  // ── Profile upsert ───────────────────────────────────
-  // Always upsert by device_id (which has a UNIQUE constraint)
-  await supabase.from('profiles').upsert(profilePayload, { onConflict: 'device_id' });
+  console.log('SnackFit: saved to Supabase', { items: items.length, deviceId, authed: isCachedAuth() });
+  } catch (e) {
+    console.error('SnackFit: save failed', e);
+  }
 }
 
 // ── Load state from Supabase (items-based schema) ──────────

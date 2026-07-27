@@ -40,11 +40,13 @@ export function useRealtimeSync(
     if (reloadingRef.current) return;
     reloadingRef.current = true;
     setSyncState((s) => ({ ...s, status: 'syncing' }));
+    console.log('SnackFit: manual sync — saving before pull...');
 
     try {
       // Push any pending local changes before pulling
       if (saveBeforeRefresh) {
         await saveBeforeRefresh();
+        console.log('SnackFit: manual sync — save complete, pulling...');
       }
 
       const stored = await loadState();
@@ -57,10 +59,13 @@ export function useRealtimeSync(
           lastSyncedAt: new Date(),
           remoteChangeCount: s.remoteChangeCount + 1,
         }));
+        console.log('SnackFit: manual sync — pull complete, state updated');
       } else {
         setSyncState((s) => ({ ...s, status: 'idle' }));
+        console.log('SnackFit: manual sync — no data found on remote');
       }
-    } catch {
+    } catch (e) {
+      console.error('SnackFit: manual sync error', e);
       setSyncState((s) => ({ ...s, status: 'error' }));
     } finally {
       reloadingRef.current = false;
