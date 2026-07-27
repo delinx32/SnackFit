@@ -747,7 +747,7 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
       console.log('SnackFit: auth state changed', event);
       setAuthVersion(v => v + 1);
 
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
         // Give linkDeviceData time to complete before reloading
         await new Promise(r => setTimeout(r, 800));
         const stored = await loadState();
