@@ -1,8 +1,12 @@
-import { supabase, getDeviceId } from './supabase';
+import { supabase, getDeviceId, isSupabaseConfigured } from './supabase';
 
 // ── Google OAuth ───────────────────────────────────────────
 
 export async function signInWithGoogle(): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    console.warn('SnackFit: Supabase not configured – cannot sign in.');
+    return;
+  }
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -19,6 +23,7 @@ export async function signInWithGoogle(): Promise<void> {
 // ── Sign Out ───────────────────────────────────────────────
 
 export async function signOut(): Promise<void> {
+  if (!isSupabaseConfigured()) return;
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
@@ -26,6 +31,7 @@ export async function signOut(): Promise<void> {
 // ── Get Current User ───────────────────────────────────────
 
 export async function getCurrentUser() {
+  if (!isSupabaseConfigured()) return null;
   const { data: { user } } = await supabase.auth.getUser();
   return user;
 }
@@ -33,6 +39,7 @@ export async function getCurrentUser() {
 // ── Get Current Session ────────────────────────────────────
 
 export async function getCurrentSession() {
+  if (!isSupabaseConfigured()) return null;
   const { data: { session } } = await supabase.auth.getSession();
   return session;
 }
@@ -42,6 +49,9 @@ export async function getCurrentSession() {
 export function onAuthStateChange(
   callback: (event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'USER_UPDATED', session: any) => void
 ) {
+  if (!isSupabaseConfigured()) {
+    return { unsubscribe: () => {} };
+  }
   const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
     callback(event as any, session);
   });
@@ -51,6 +61,7 @@ export function onAuthStateChange(
 // ── Link device data to authenticated user ─────────────────
 
 export async function linkDeviceData(userId: string): Promise<void> {
+  if (!isSupabaseConfigured()) return;
   const deviceId = getDeviceId();
 
   try {
@@ -71,6 +82,7 @@ export async function linkDeviceData(userId: string): Promise<void> {
 // ── Get the effective user ID (auth user or device fallback) ─
 
 export async function getEffectiveUserId(): Promise<string> {
+  if (!isSupabaseConfigured()) return getDeviceId();
   const { data: { user } } = await supabase.auth.getUser();
   if (user) return user.id;
   return getDeviceId();
@@ -79,6 +91,7 @@ export async function getEffectiveUserId(): Promise<string> {
 // ── Check if user is authenticated ─────────────────────────
 
 export async function isAuthenticated(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
   const { data: { user } } = await supabase.auth.getUser();
   return !!user;
 }

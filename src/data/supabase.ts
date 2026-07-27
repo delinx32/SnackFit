@@ -3,14 +3,22 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  throw new Error(
-    'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY environment variables. ' +
-    'Copy .env.example to .env and fill in your Supabase project values.'
+/** Returns true when real Supabase credentials are configured (not missing or placeholder values). */
+export function isSupabaseConfigured(): boolean {
+  return !!(
+    SUPABASE_URL &&
+    SUPABASE_ANON_KEY &&
+    SUPABASE_URL !== 'http://127.0.0.1:54321' &&
+    SUPABASE_ANON_KEY !== 'your-anon-key-here'
   );
 }
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Create client even with missing/placeholder values so imports don't fail.
+// Consumers should check isSupabaseConfigured() before making real requests.
+export const supabase = createClient(
+  SUPABASE_URL || 'http://localhost:54321',
+  SUPABASE_ANON_KEY || 'placeholder-key'
+);
 
 // ── Device identity ───────────────────────────────────────
 

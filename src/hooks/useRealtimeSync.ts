@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { supabase, isCachedAuth, getCachedUserId } from '../data/supabase';
+import { supabase, isCachedAuth, getCachedUserId, isSupabaseConfigured } from '../data/supabase';
 import { loadState } from '../data/storage';
 
 // ── Types ──────────────────────────────────────────────────
@@ -63,7 +63,7 @@ export function useRealtimeSync(
 
   // Subscribe to realtime changes
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !isSupabaseConfigured()) return;
 
     const userId = getCachedUserId();
     if (!userId || !isCachedAuth()) return;

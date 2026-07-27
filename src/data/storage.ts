@@ -1,4 +1,4 @@
-import { supabase, getDeviceId, getCachedUserId, isCachedAuth } from './supabase';
+import { supabase, getDeviceId, getCachedUserId, isCachedAuth, isSupabaseConfigured } from './supabase';
 import type { StoredData, HistoryEntry } from '../types';
 
 // ── Resolve identity for DB operations ─────────────────────
@@ -31,6 +31,8 @@ export async function saveState(state: {
   tasks?: unknown;
   taskChecked?: unknown;
 }): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+
   const identity = getIdentity();
   const deviceId = getDeviceId();
   const today = state.progressDate || new Date().toISOString().slice(0, 10);
@@ -203,6 +205,8 @@ export async function saveState(state: {
 // ── Load state from Supabase (items-based schema) ──────────
 
 export async function loadState(): Promise<StoredData | null> {
+  if (!isSupabaseConfigured()) return null;
+
   const identity = getIdentity();
 
   try {
@@ -346,6 +350,8 @@ export async function loadState(): Promise<StoredData | null> {
 // ── Migration from localStorage ────────────────────────────
 
 export async function migrateFromLocalStorage(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+
   const deviceId = getDeviceId();
 
   const { data: existing } = await supabase
