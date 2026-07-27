@@ -2914,3 +2914,19 @@ body {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ── Supabase config warning badge ──────────────────── */
+.supabase-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #b45309;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-right: 4px;
+  cursor: help;
+  white-space: nowrap;
+}

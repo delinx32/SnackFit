@@ -10,7 +10,7 @@ interface HeaderProps {
 }
 
 export default function Header({ onImportExport, userInitial, userAvatarUrl, isSignedIn }: HeaderProps) {
-  const { state, toggleTheme, setActiveWorkout, syncState, refreshNow } = useSnackFit();
+  const { state, toggleTheme, setActiveWorkout, syncState, refreshNow, supabaseConfigured } = useSnackFit();
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const syncTitle = syncState.status === 'syncing'
@@ -29,7 +29,16 @@ export default function Header({ onImportExport, userInitial, userAvatarUrl, isS
     <header className="header">
       <span className="header-logo">🥗 SnackFit</span>
       <div className="header-spacer"></div>
-      {isSignedIn && (
+      {!supabaseConfigured && (
+        <span
+          className="supabase-warning"
+          title="Supabase not configured — cloud sync is disabled. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env"
+          aria-label="Supabase not configured"
+        >
+          🔌 Offline
+        </span>
+      )}
+      {isSignedIn && supabaseConfigured && (
         <button
           className={`icon-btn sync-btn${syncState.status === 'syncing' ? ' spinning' : ''}`}
           onClick={refreshNow}

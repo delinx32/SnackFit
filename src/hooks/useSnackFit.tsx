@@ -5,6 +5,7 @@ import { todayKey, getSuggestedWorkout, buildDefaultSetTimes } from '../utils/da
 import { generateId } from '../utils/helpers';
 import { upsertDailyHistory, compressHistory } from '../utils/history';
 import { useRealtimeSync } from './useRealtimeSync';
+import { isSupabaseConfigured } from '../data/supabase';
 import type { SyncState } from './useRealtimeSync';
 import type { AppState, StoredData, WorkoutConfig, TrackType, WorkoutState, WaterSchedule, TaskItem } from '../types';
 
@@ -85,6 +86,7 @@ interface SnackFitContextValue {
   addTaskListItem: (taskId: string, text: string) => void;
   syncState: SyncState;
   refreshNow: () => Promise<void>;
+  supabaseConfigured: boolean;
 }
 
 const SnackFitContext = createContext<SnackFitContextValue | null>(null);
@@ -772,7 +774,7 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <SnackFitContext.Provider value={{ state, loading, getWorkoutState, syncState, refreshNow, ...actions }}>
+    <SnackFitContext.Provider value={{ state, loading, getWorkoutState, syncState, refreshNow, supabaseConfigured: isSupabaseConfigured(), ...actions }}>
       {children}
     </SnackFitContext.Provider>
   );
