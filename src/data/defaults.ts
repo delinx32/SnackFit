@@ -71,7 +71,7 @@ export function createInitialState() {
     checkedSets: {},
     lastCompletedByDay: {},
     activeWorkout: 'WorkoutA',
-    theme: 'dark',
+    theme: 'dark' as 'dark' | 'light',
     progressDate: '',
     editMode: false,
     workoutIcons: { ...DEFAULT_WORKOUT_ICONS },

@@ -160,13 +160,7 @@ body {
   border-color: var(--accent);
 }
 
-.reps-value {
-  font-weight: 700;
-  color: var(--accent);
-  font-size: 0.95rem;
-  min-width: 24px;
-  text-align: center;
-}
+
 
 /* ============================================================
    Advance Button
@@ -926,6 +920,26 @@ body {
   border-radius: 12px;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.reps-badge-input {
+  width: 52px;
+  background: var(--bg-input);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 12px;
+  text-align: center;
+  font-family: var(--font);
+  flex-shrink: 0;
+}
+
+.reps-badge-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
 .time-badge {

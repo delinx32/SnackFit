@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSnackFit } from '../hooks/useSnackFit';
+import { DEFAULT_WORKOUT_STATE } from '../data/defaults';
 import { getExerciseSets, getExerciseWeightMode, getExerciseWeightCustom, isSetChecked, isExerciseComplete } from '../utils/helpers';
 import { getLastSession } from '../utils/history';
 import { triggerRestTimer } from './RestTimer';
@@ -26,12 +27,12 @@ const TRACK_OPTIONS = [
 ];
 
 export default function ExerciseCard({ exercise, workoutKey, index, isFirst, isLast, isTodayView }: ExerciseCardProps) {
-  const { state, toggleSet, setExerciseWeightMode, setExerciseCustomValue, setExerciseTrackType, setSetTime, deleteExercise, moveExercise } = useSnackFit();
+  const { state, toggleSet, setExerciseWeightMode, setExerciseCustomValue, setExerciseTrackType, setSetTime, setReps, deleteExercise, moveExercise } = useSnackFit();
 
   const ex = exercise;
   const totalSets = getExerciseSets(ex);
   const complete = isExerciseComplete(ex, state.checkedSets);
-  const ws = state.workoutState[workoutKey] || state.workoutState[state.activeWorkout] || {};
+  const ws = state.workoutState[workoutKey] || state.workoutState[state.activeWorkout] || DEFAULT_WORKOUT_STATE;
   const weightMode = getExerciseWeightMode(ex.id, state.exerciseWeightPrefs);
   const customVal = getExerciseWeightCustom(ex.id, state.exerciseWeightPrefs, ws.highWeight);
   const trackType = ex.trackType || 'weight';
@@ -189,7 +190,22 @@ export default function ExerciseCard({ exercise, workoutKey, index, isFirst, isL
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span className="reps-badge">🎯 {ws.currentReps} reps</span>
+            {state.editMode && !isTodayView ? (
+              <input
+                type="number"
+                className="reps-badge-input"
+                value={ws.currentReps}
+                min={1}
+                max={999}
+                step={1}
+                onChange={(e) => setReps(parseInt(e.target.value, 10) || 1)}
+                onClick={(e) => e.stopPropagation()}
+                title="Target reps"
+                aria-label="Target reps"
+              />
+            ) : (
+              <span className="reps-badge">🎯 {ws.currentReps} reps</span>
+            )}
             {editControls}
           </div>
           {lastWorkoutBadge}

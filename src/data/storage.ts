@@ -10,6 +10,11 @@ function getIdentity(): { column: 'user_id' | 'device_id'; value: string } {
   return { column: 'device_id', value: getDeviceId() };
 }
 
+/** Always returns the device ID, regardless of auth state. */
+function getDeviceIdentity(): { column: 'device_id'; value: string } {
+  return { column: 'device_id', value: getDeviceId() };
+}
+
 // ── Save state to Supabase (items-based schema) ────────────
 
 export async function saveState(state: {
@@ -33,15 +38,12 @@ export async function saveState(state: {
 }): Promise<void> {
   if (!isSupabaseConfigured()) return;
 
-  const identity = getIdentity();
   const deviceId = getDeviceId();
   const today = state.progressDate || new Date().toISOString().slice(0, 10);
   const now = new Date().toISOString();
 
-  const idCol = identity.column;
-  const idVal = identity.value;
-
   // ── Profile ──────────────────────────────────────────
+  // Always include device_id; add user_id when authed so data is linked both ways
   const profilePayload: Record<string, unknown> = {
     device_id: deviceId,
     theme: state.theme ?? 'dark',
@@ -51,7 +53,9 @@ export async function saveState(state: {
     workout_history: state.workoutHistory ?? [],
     updated_at: now,
   };
-  if (idCol === 'user_id') profilePayload.user_id = idVal;
+  if (isCachedAuth()) {
+    profilePayload.user_id = getCachedUserId();
+  }
 
   // ── Items: translate workouts / water / tasks ────────
   const config = (state.config as Record<string, unknown[]>) ?? {};
@@ -67,11 +71,13 @@ export async function saveState(state: {
   let sort = 0;
 
   // Workouts
+  const itemBase: Record<string, unknown> = { device_id: deviceId };
+  if (isCachedAuth()) itemBase.user_id = getCachedUserId();
+
   for (const wk of Object.keys(config)) {
     items.push({
+      ...itemBase,
       id: `wk-${wk}`,
-      device_id: deviceId,
-      [idCol]: idVal,
       type: 'workout',
       label: wk,
       icon: icons[wk] ?? '🏃',
@@ -91,9 +97,8 @@ export async function saveState(state: {
   // Water schedules
   for (const s of waterScheds) {
     items.push({
+      ...itemBase,
       id: s.id as string,
-      device_id: deviceId,
-      [idCol]: idVal,
       type: 'water',
       label: 'Water',
       icon: '💧',
@@ -113,9 +118,8 @@ export async function saveState(state: {
   // Tasks
   for (const t of tasks) {
     items.push({
+      ...itemBase,
       id: t.id as string,
-      device_id: deviceId,
-      [idCol]: idVal,
       type: t.taskType as string,
       label: t.description as string,
       icon: '✅',
@@ -138,10 +142,37 @@ export async function saveState(state: {
     });
   }
 
-  // ── Delete old items & insert new ────────────────────
-  await supabase.from('items').delete().eq(idCol, idVal);
+  // ── Upsert items (batch via RPC for efficiency) ──────
   if (items.length > 0) {
-    await supabase.from('items').insert(items);
+    // Use the bulk_upsert_items RPC for a single round-trip
+    const { error: rpcError } = await supabase.rpc('bulk_upsert_items', {
+      payload: items,
+    });
+    if (rpcError) {
+      console.warn('SnackFit: bulk_upsert_items RPC failed, falling back to individual upserts', rpcError);
+      // Fallback: upsert individually
+      for (const item of items) {
+        await supabase.from('items').upsert(item, { onConflict: 'id' });
+      }
+    }
+
+    // Delete stale items: remove items for this device that are no longer in the current set
+    const currentIds = items.map(i => i.id as string);
+    const { data: existingItems } = await supabase
+      .from('items')
+      .select('id')
+      .eq('device_id', deviceId);
+
+    if (existingItems) {
+      const existingIds = existingItems.map((r: Record<string, unknown>) => r.id as string);
+      const toDelete = existingIds.filter(eid => !currentIds.includes(eid));
+      for (const delId of toDelete) {
+        await supabase.from('items').delete().eq('id', delId).eq('device_id', deviceId);
+      }
+    }
+  } else {
+    // No items — delete all for this device
+    await supabase.from('items').delete().eq('device_id', deviceId);
   }
 
   // ── Today's completions ──────────────────────────────
@@ -151,6 +182,10 @@ export async function saveState(state: {
   const waterToday = waterChecked[today] ?? {};
   const taskToday = taskChecked[today] ?? {};
 
+  // Base payload for completions: always device_id, optionally user_id
+  const compBase: Record<string, unknown> = { device_id: deviceId };
+  if (isCachedAuth()) compBase.user_id = getCachedUserId();
+
   for (const wk of Object.keys(config)) {
     const setsData: Record<string, Record<number, boolean>> = {};
     for (const ex of (config[wk] as Array<{ id: string }>)) {
@@ -159,8 +194,7 @@ export async function saveState(state: {
     // Only save if there's actual data
     if (Object.keys(setsData).length > 0) {
       await supabase.from('item_completions').upsert({
-        device_id: deviceId,
-        [idCol]: idVal,
+        ...compBase,
         item_id: `wk-${wk}`,
         date: today,
         completion_data: { sets: setsData },
@@ -173,8 +207,7 @@ export async function saveState(state: {
     const sid = s.id as string;
     if (waterToday[sid]) {
       await supabase.from('item_completions').upsert({
-        device_id: deviceId,
-        [idCol]: idVal,
+        ...compBase,
         item_id: sid,
         date: today,
         completion_data: { cards: waterToday[sid] },
@@ -187,8 +220,7 @@ export async function saveState(state: {
     const tid = t.id as string;
     if (taskToday[tid] !== undefined) {
       await supabase.from('item_completions').upsert({
-        device_id: deviceId,
-        [idCol]: idVal,
+        ...compBase,
         item_id: tid,
         date: today,
         completion_data: { checked: taskToday[tid] },
@@ -198,8 +230,8 @@ export async function saveState(state: {
   }
 
   // ── Profile upsert ───────────────────────────────────
-  const profileConflict = idCol === 'user_id' ? idCol : 'device_id';
-  await supabase.from('profiles').upsert(profilePayload, { onConflict: profileConflict });
+  // Always upsert by device_id (which has a UNIQUE constraint)
+  await supabase.from('profiles').upsert(profilePayload, { onConflict: 'device_id' });
 }
 
 // ── Load state from Supabase (items-based schema) ──────────
@@ -208,17 +240,34 @@ export async function loadState(): Promise<StoredData | null> {
   if (!isSupabaseConfigured()) return null;
 
   const identity = getIdentity();
+  const deviceId = getDeviceId();
 
-  try {
+  // Helper to load by a given column/value pair
+  const loadByIdentity = async (col: 'user_id' | 'device_id', val: string) => {
     const [profileRes, itemsRes, completionsRes] = await Promise.all([
-      supabase.from('profiles').select('*').eq(identity.column, identity.value).maybeSingle(),
-      supabase.from('items').select('*').eq(identity.column, identity.value).order('sort_order', { ascending: true }),
+      supabase.from('profiles').select('*').eq(col, val).maybeSingle(),
+      supabase.from('items').select('*').eq(col, val).order('sort_order', { ascending: true }),
       supabase.from('item_completions')
         .select('*')
-        .eq(identity.column, identity.value)
+        .eq(col, val)
         .eq('date', new Date().toISOString().slice(0, 10)),
     ]);
+    return { profileRes, itemsRes, completionsRes };
+  };
 
+  // Try primary identity first
+  let { profileRes, itemsRes, completionsRes } = await loadByIdentity(identity.column, identity.value);
+
+  // If authed but no profile found, fall back to device_id
+  if (!profileRes.data && identity.column === 'user_id') {
+    console.log('SnackFit: no profile for user_id, falling back to device_id');
+    const fallback = await loadByIdentity('device_id', deviceId);
+    profileRes = fallback.profileRes;
+    itemsRes = fallback.itemsRes;
+    completionsRes = fallback.completionsRes;
+  }
+
+  try {
     const profile = profileRes.data;
     if (!profile) return null;
 

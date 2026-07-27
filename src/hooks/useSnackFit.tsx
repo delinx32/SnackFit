@@ -17,6 +17,7 @@ type Action =
   | { type: 'TOGGLE_THEME' }
   | { type: 'TOGGLE_EDIT_MODE' }
   | { type: 'SET_WEIGHT'; field: string; value: number }
+  | { type: 'SET_REPS'; value: number }
   | { type: 'SET_ADVANCEMENT'; field: string; value: number }
   | { type: 'SET_EXERCISE_WEIGHT_MODE'; exId: string; mode: string; customValue?: number }
   | { type: 'SET_EXERCISE_CUSTOM_VALUE'; exId: string; value: number }
@@ -56,6 +57,7 @@ interface SnackFitContextValue {
   toggleTheme: () => void;
   toggleEditMode: () => void;
   setWeight: (field: string, value: number) => void;
+  setReps: (value: number) => void;
   setAdvancement: (field: string, value: number) => void;
   setExerciseWeightMode: (exId: string, mode: string, customValue?: number) => void;
   setExerciseCustomValue: (exId: string, value: number) => void;
@@ -100,7 +102,7 @@ function reducer(state: AppState, action: Action): AppState {
 
       // Theme
       if (stored && stored.theme) {
-        newState.theme = stored.theme;
+        newState.theme = stored.theme as 'dark' | 'light';
       } else {
         newState.theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       }
@@ -135,14 +137,14 @@ function reducer(state: AppState, action: Action): AppState {
 
       // Workout icons
       if (stored && stored.workoutIcons) {
-        newState.workoutIcons = { ...stored.workoutIcons };
+        newState.workoutIcons = { ...stored.workoutIcons } as any;
       }
 
       // Workout days
       if (stored && stored.workoutDays) {
-        newState.workoutDays = {};
+        newState.workoutDays = {} as any;
         for (const wk of Object.keys(newState.config)) {
-          newState.workoutDays[wk] = stored.workoutDays[wk] || [];
+          (newState.workoutDays as any)[wk] = (stored.workoutDays as any)[wk] || [];
         }
       }
 
@@ -243,6 +245,16 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, workoutState };
     }
 
+    case 'SET_REPS': {
+      const { value } = action;
+      const ws = state.workoutState[state.activeWorkout] || { ...DEFAULT_WORKOUT_STATE };
+      const workoutState = {
+        ...state.workoutState,
+        [state.activeWorkout]: { ...ws, currentReps: Math.max(1, Math.round(value)) },
+      };
+      return { ...state, workoutState };
+    }
+
     case 'SET_ADVANCEMENT': {
       const { field, value } = action;
       const ws = state.workoutState[state.activeWorkout] || { ...DEFAULT_WORKOUT_STATE };
@@ -257,9 +269,9 @@ function reducer(state: AppState, action: Action): AppState {
       const { exId, mode, customValue } = action;
       const exerciseWeightPrefs = { ...state.exerciseWeightPrefs };
       if (mode === 'custom') {
-        exerciseWeightPrefs[exId] = { mode, customValue: customValue || state.workoutState[state.activeWorkout]?.highWeight || 35 };
+        exerciseWeightPrefs[exId] = { mode: mode as any, customValue: customValue || state.workoutState[state.activeWorkout]?.highWeight || 35 };
       } else {
-        exerciseWeightPrefs[exId] = { mode };
+        exerciseWeightPrefs[exId] = { mode: mode as any };
       }
       return { ...state, exerciseWeightPrefs };
     }
@@ -624,7 +636,7 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'RELOAD_FROM_REMOTE': {
       // Reuse INIT logic for remote reload (preserves local checked sets)
-      return reducer(state, { type: 'INIT', stored: action.stored });
+      return reducer(state, { type: 'INIT', stored: action.stored } as any);
     }
 
     default:
@@ -729,6 +741,7 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     toggleTheme: useCallback(() => dispatch({ type: 'TOGGLE_THEME' }), []),
     toggleEditMode: useCallback(() => dispatch({ type: 'TOGGLE_EDIT_MODE' }), []),
     setWeight: useCallback((field, value) => dispatch({ type: 'SET_WEIGHT', field, value }), []),
+    setReps: useCallback((value) => dispatch({ type: 'SET_REPS', value }), []),
     setAdvancement: useCallback((field, value) => dispatch({ type: 'SET_ADVANCEMENT', field, value }), []),
     setExerciseWeightMode: useCallback((exId, mode, customValue) => dispatch({ type: 'SET_EXERCISE_WEIGHT_MODE', exId, mode, customValue }), []),
     setExerciseCustomValue: useCallback((exId, value) => dispatch({ type: 'SET_EXERCISE_CUSTOM_VALUE', exId, value }), []),

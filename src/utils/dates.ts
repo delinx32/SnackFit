@@ -5,21 +5,25 @@ export function todayKey() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-export function getWeekNumber(d) {
+export function getWeekNumber(d: Date): number {
   const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const dayNum = tmp.getUTCDay() || 7;
   tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
-  return Math.ceil(((tmp - yearStart) / 86400000 + 1) / 7);
+  return Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
-export function getSuggestedWorkout(config, workoutDays, lastCompletedByDay) {
+export function getSuggestedWorkout(
+  config: Record<string, unknown[]>,
+  workoutDays: Record<string, string[]>,
+  lastCompletedByDay: Record<string, string>
+): string | null {
   const now = new Date();
   const dayIdx = now.getDay();
   const week = getWeekNumber(now);
   const dayName = DAY_NAMES[dayIdx];
 
-  const candidates = [];
+  const candidates: string[] = [];
   for (const wk of Object.keys(config)) {
     const days = workoutDays[wk] || [];
     if (days.includes(dayName)) candidates.push(wk);
@@ -39,13 +43,13 @@ export function getSuggestedWorkout(config, workoutDays, lastCompletedByDay) {
   return candidates[idx];
 }
 
-export function getISOWeeks(dateStr) {
+export function getISOWeeks(dateStr: string) {
   const d = new Date(dateStr + 'T00:00:00');
   const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const dayNum = tmp.getUTCDay() || 7;
   tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
-  const weekNum = Math.ceil(((tmp - yearStart) / 86400000 + 1) / 7);
+  const weekNum = Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
   const isoWeek = tmp.getUTCFullYear() + '-W' + String(weekNum).padStart(2, '0');
 
   const monday = new Date(tmp);
@@ -57,7 +61,7 @@ export function getISOWeeks(dateStr) {
   return { isoWeek, weekStart: fmt(monday), weekEnd: fmt(sunday) };
 }
 
-export function daysAgo(todayStr, n) {
+export function daysAgo(todayStr: string, n: number): string {
   const d = new Date(todayStr + 'T00:00:00');
   d.setDate(d.getDate() - n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

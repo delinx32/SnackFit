@@ -5,7 +5,7 @@ import { DAY_NAMES } from '../data/defaults';
 const COMPRESS_DAILY_AGE_DAYS = 90;
 const COMPRESS_WEEKLY_AGE_DAYS = 90;
 
-export function upsertDailyHistory(state, workoutKey) {
+export function upsertDailyHistory(state: any, workoutKey: string): any {
   if (!workoutKey || !state.config[workoutKey]) return state;
   const today = todayKey();
   const completed = countCompletedSets(workoutKey, state.config, state.checkedSets);
@@ -80,15 +80,15 @@ export function upsertDailyHistory(state, workoutKey) {
   return newState;
 }
 
-export function compressHistory(state) {
+export function compressHistory(state: any): any {
   const today = todayKey();
   const cutoffDaily = daysAgo(today, COMPRESS_DAILY_AGE_DAYS);
   const cutoffWeekly = daysAgo(today, COMPRESS_DAILY_AGE_DAYS + COMPRESS_WEEKLY_AGE_DAYS);
 
-  const history = state.workoutHistory || [];
-  const keep = [];
-  const dailyByWeek = {};
-  const weeklyByMonth = {};
+  const history: any[] = state.workoutHistory || [];
+  const keep: any[] = [];
+  const dailyByWeek: Record<string, any[]> = {};
+  const weeklyByMonth: Record<string, any[]> = {};
 
   for (const entry of history) {
     if (entry.granularity === 'daily') {
@@ -114,12 +114,13 @@ export function compressHistory(state) {
 
   // Compress daily → weekly
   for (const [isoWeek, dailyEntries] of Object.entries(dailyByWeek)) {
-    dailyEntries.sort((a, b) => a.date.localeCompare(b.date));
-    const lastDay = dailyEntries[dailyEntries.length - 1];
+    const entries = dailyEntries as any[];
+    entries.sort((a: any, b: any) => a.date.localeCompare(b.date));
+    const lastDay = entries[entries.length - 1];
     const wInfo = getISOWeeks(lastDay.date);
 
-    const sessionMap = {};
-    for (const day of dailyEntries) {
+    const sessionMap: Record<string, any> = {};
+    for (const day of entries) {
       for (const sess of (day.workoutSessions || [])) {
         if (!sessionMap[sess.workoutKey]) {
           sessionMap[sess.workoutKey] = { completions: 0, lastSession: null, totalSetsCompleted: 0 };
@@ -152,11 +153,11 @@ export function compressHistory(state) {
 
   // Compress weekly → monthly
   for (const [month, weeklyEntries] of Object.entries(weeklyByMonth)) {
-    weeklyEntries.sort((a, b) => a.weekEnd.localeCompare(b.weekEnd));
-    const lastWeek = weeklyEntries[weeklyEntries.length - 1];
+    (weeklyEntries as any[]).sort((a: any, b: any) => a.weekEnd.localeCompare(b.weekEnd));
+    const lastWeek = (weeklyEntries as any[])[(weeklyEntries as any[]).length - 1];
 
-    const sessionMap = {};
-    for (const week of weeklyEntries) {
+    const sessionMap: Record<string, any> = {};
+    for (const week of (weeklyEntries as any[])) {
       for (const sess of (week.workoutSessions || [])) {
         if (!sessionMap[sess.workoutKey]) {
           sessionMap[sess.workoutKey] = { completions: 0, lastSession: null, totalSetsCompleted: 0 };
@@ -190,7 +191,7 @@ export function compressHistory(state) {
   return { ...state, workoutHistory: keep };
 }
 
-export function getLastSession(state, workoutKey) {
+export function getLastSession(state: any, workoutKey: string): any {
   const history = state.workoutHistory || [];
   const dailyEntries = history
     .filter(e => e.granularity === 'daily')

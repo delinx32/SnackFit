@@ -4,7 +4,7 @@ import { DAY_NAMES, DAY_SHORT } from '../data/defaults';
 const ICON_OPTIONS = ['💪', '🏋️', '🧘', '🏃', '🚴', '🏊', '🤸', '⚡', '🔥', '🎯', '🏆', '💥'];
 
 export default function WorkoutSettings() {
-  const { state, setWeight, setAdvancement, toggleWorkoutDay, setWorkoutIcon, getWorkoutState } = useSnackFit();
+  const { state, setWeight, setReps, setAdvancement, toggleWorkoutDay, setWorkoutIcon, getWorkoutState } = useSnackFit();
 
   if (state.activeWorkout === '__today__' || state.activeWorkout === '__charts__') return null;
 
@@ -42,8 +42,16 @@ export default function WorkoutSettings() {
           />
         </div>
         <div className="weight-pill reps-pill">
-          <label>Target Reps</label>
-          <span className="reps-value">{ws.currentReps ?? 11}</span>
+          <label htmlFor="targetReps">Target Reps</label>
+          <input
+            type="number"
+            id="targetReps"
+            value={ws.currentReps ?? 11}
+            min={1}
+            max={999}
+            step={1}
+            onChange={(e) => setReps(parseInt(e.target.value, 10) || 1)}
+          />
         </div>
       </div>
 

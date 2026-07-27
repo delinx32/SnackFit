@@ -15,7 +15,7 @@ export default function ChartsView() {
   useEffect(() => {
     // Draw weight charts after render
     requestAnimationFrame(() => {
-      for (const [wk, points] of Object.entries(weightData)) {
+      for (const [wk, points] of Object.entries(weightData as Record<string, any[]>)) {
         const canvas = canvasRefs.current[wk];
         if (canvas && points.length >= 2) {
           renderWeightChart(canvas, points);
@@ -24,7 +24,7 @@ export default function ChartsView() {
     });
   }, [state.workoutHistory]);
 
-  const weightWorkouts = Object.keys(weightData).filter(wk => weightData[wk].length >= 2);
+  const weightWorkouts = Object.keys(weightData as any).filter((wk: string) => (weightData as any)[wk].length >= 2);
 
   // History panel rendering
   const sorted = [...history].sort((a, b) =>

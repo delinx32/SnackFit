@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { supabase, isCachedAuth, getCachedUserId, isSupabaseConfigured } from '../data/supabase';
+import { supabase, isCachedAuth, getCachedUserId, getDeviceId, isSupabaseConfigured } from '../data/supabase';
 import { loadState } from '../data/storage';
 
 // ── Types ──────────────────────────────────────────────────
@@ -65,32 +65,54 @@ export function useRealtimeSync(
   useEffect(() => {
     if (!enabled || !isSupabaseConfigured()) return;
 
+    const deviceId = getDeviceId();
     const userId = getCachedUserId();
-    if (!userId || !isCachedAuth()) return;
+    const authed = isCachedAuth();
 
     // Debounce timer for remote changes (avoid rapid reloads)
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+    // Build filter for the identity we want to watch
+    // When authed: watch user_id changes (cross-device) AND device_id changes (same-device fallback)
+    // When not authed: watch device_id changes only
+    const profileFilter = authed
+      ? `user_id=eq.${userId}`
+      : `device_id=eq.${deviceId}`;
+
+    const itemsFilter = authed
+      ? `user_id=eq.${userId}`
+      : `device_id=eq.${deviceId}`;
 
     const channel = supabase
       .channel('cross-device-sync')
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'profiles',
-          filter: `user_id=eq.${userId}`,
-        },
+        { event: '*', schema: 'public', table: 'profiles', filter: profileFilter },
         (payload) => {
-          // Ignore changes we made ourselves (within 2 seconds of our last save)
           const changeTime = new Date(payload.commit_timestamp).getTime();
           if (changeTime < lastSavedRef.current + 2000) return;
-
-          // Debounce: wait 1 second for rapid changes to settle
           if (debounceTimer) clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(() => {
-            refreshNow();
-          }, 1000);
+          debounceTimer = setTimeout(() => { refreshNow(); }, 1000);
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'items', filter: itemsFilter },
+        (payload) => {
+          const changeTime = new Date(payload.commit_timestamp).getTime();
+          if (changeTime < lastSavedRef.current + 2000) return;
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => { refreshNow(); }, 1000);
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'item_completions', filter: itemsFilter },
+        (payload) => {
+          const changeTime = new Date(payload.commit_timestamp).getTime();
+          if (changeTime < lastSavedRef.current + 2000) return;
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => { refreshNow(); }, 1000);
         },
       )
       .subscribe((status) => {

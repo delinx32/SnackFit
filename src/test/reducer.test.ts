@@ -9,7 +9,7 @@ describe('State transitions', () => {
   let state: AppState;
 
   beforeEach(() => {
-    state = createInitialState();
+    state = createInitialState() as AppState;
   });
 
   describe('Initial state', () => {
@@ -103,6 +103,21 @@ describe('State transitions', () => {
         workoutState: { ...state.workoutState, WorkoutA: ws },
       };
       expect(state.workoutState.WorkoutA.highWeight).toBe(40);
+    });
+  });
+
+  describe('Reps management', () => {
+    it('should update current reps for active workout', () => {
+      const ws = { ...state.workoutState.WorkoutA, currentReps: 15 };
+      state = {
+        ...state,
+        workoutState: { ...state.workoutState, WorkoutA: ws },
+      };
+      expect(state.workoutState.WorkoutA.currentReps).toBe(15);
+    });
+
+    it('should default to 11 reps', () => {
+      expect(state.workoutState.WorkoutA.currentReps).toBe(11);
     });
   });
 

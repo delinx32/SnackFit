@@ -83,7 +83,7 @@ export default function ImportExportModal({ isOpen, onClose }) {
 
   const handleExportCSV = () => {
     const history = state.workoutHistory || [];
-    const rows = [['Date', 'Granularity', 'Workout', 'Reps', 'Low Weight', 'High Weight',
+    const rows: string[][] = [['Date', 'Granularity', 'Workout', 'Reps', 'Low Weight', 'High Weight',
       'Sets Completed', 'Sets Total', 'Exercise', 'Exercise Sets Completed', 'Exercise Sets Total']];
     const sorted = [...history].sort((a, b) => (a.date || a.isoWeek || a.month || '').localeCompare(b.date || b.isoWeek || b.month || ''));
     for (const entry of sorted) {
@@ -92,14 +92,16 @@ export default function ImportExportModal({ isOpen, onClose }) {
       for (const sess of (entry.workoutSessions || [])) {
         if (sess.exerciseDetails && sess.exerciseDetails.length > 0) {
           for (const ex of sess.exerciseDetails) {
-            rows.push([dateLabel, granularity, sess.workoutKey, sess.reps ?? '', sess.lowWeight ?? '',
-              sess.highWeight ?? '', sess.setsCompleted ?? '', sess.setsTotal ?? '', ex.name,
-              ex.setsCompleted, ex.setsTotal]);
+            rows.push([dateLabel, granularity, String(sess.workoutKey), String(sess.reps ?? ''),
+              String(sess.lowWeight ?? ''), String(sess.highWeight ?? ''),
+              String(sess.setsCompleted ?? ''), String(sess.setsTotal ?? ''), String(ex.name),
+              String(ex.setsCompleted), String(ex.setsTotal)]);
           }
         } else {
-          rows.push([dateLabel, granularity, sess.workoutKey, sess.endReps ?? sess.reps ?? '',
-            sess.endLowWeight ?? sess.lowWeight ?? '', sess.endHighWeight ?? sess.highWeight ?? '',
-            sess.totalSetsCompleted ?? sess.setsCompleted ?? '', '', '', '', '']);
+          rows.push([dateLabel, granularity, String(sess.workoutKey),
+            String(sess.endReps ?? sess.reps ?? ''), String(sess.endLowWeight ?? sess.lowWeight ?? ''),
+            String(sess.endHighWeight ?? sess.highWeight ?? ''),
+            String(sess.totalSetsCompleted ?? sess.setsCompleted ?? ''), '', '', '', '']);
         }
       }
     }
@@ -120,7 +122,7 @@ export default function ImportExportModal({ isOpen, onClose }) {
   };
 
   return (
-    <Modal open={isOpen} onClose={handleClose}>
+    <Modal open={isOpen} onClose={handleClose} maxWidth="560px">
       <h2>📋 Import / Export Data</h2>
       <textarea
         value={textarea}

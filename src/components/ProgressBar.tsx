@@ -10,14 +10,14 @@ export default function ProgressBar() {
   if (state.activeWorkout === '__charts__') return null;
 
   let total = 0, completed = 0;
-  let allTimes = [];
+  let allTimes: string[] = [];
 
   if (state.activeWorkout === '__today__') {
     const now = new Date();
     const dayName = DAY_NAMES[now.getDay()];
     const week = getWeekNumber(now);
 
-    const groups = {};
+    const groups: Record<string, string[]> = {};
     for (const wk of Object.keys(state.config)) {
       const days = state.workoutDays[wk] || [];
       if (!days.includes(dayName)) continue;
