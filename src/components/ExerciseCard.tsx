@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { useSnackFit } from '../hooks/useSnackFit';
 import { getExerciseSets, getExerciseWeightMode, getExerciseWeightCustom, isSetChecked, isExerciseComplete } from '../utils/helpers';
 import { getLastSession } from '../utils/history';
-import SetCheckbox from './SetCheckbox';
+import { triggerRestTimer } from './RestTimer';
 import WeightSelector from './WeightSelector';
 import TrackValueInput from './TrackValueInput';
 import type { Exercise, TrackType } from '../types';
@@ -36,21 +37,28 @@ export default function ExerciseCard({ exercise, workoutKey, index, isFirst, isL
   const trackType = ex.trackType || 'weight';
   const setTimes = state.setTargetTimes[ex.id] || [];
 
-  // Sets HTML
-  const setCheckboxes = [];
+  // Incomplete sets for the accordion
+  const incompleteSets: number[] = [];
   for (let i = 0; i < totalSets; i++) {
-    setCheckboxes.push(
-      <SetCheckbox
-        key={i}
-        setIdx={i}
-        checked={isSetChecked(ex.id, i, state.checkedSets)}
-        setTime={setTimes[i] || '08:00'}
-        editMode={state.editMode}
-      onToggle={(setIdx: number) => toggleSet(ex.id, setIdx, workoutKey)}
-      onTimeChange={(setIdx: number, time: string) => setSetTime(ex.id, setIdx, time)}
-      />
-    );
+    if (!isSetChecked(ex.id, i, state.checkedSets)) {
+      incompleteSets.push(i);
+    }
   }
+  const [setsExpanded, setSetsExpanded] = useState(false);
+
+  // Current set = first incomplete, or 0
+  const currentSet = incompleteSets[0] ?? 0;
+  const completedCount = totalSets - incompleteSets.length;
+
+  const handleToggleSet = (setIdx: number) => {
+    if (state.editMode) return;
+    const wasChecked = isSetChecked(ex.id, setIdx, state.checkedSets);
+    toggleSet(ex.id, setIdx, workoutKey);
+    if (!wasChecked) {
+      triggerRestTimer();
+    }
+    setSetsExpanded(false);
+  };
 
   // Last workout badge
   let lastWorkoutBadge = null;
@@ -159,8 +167,7 @@ export default function ExerciseCard({ exercise, workoutKey, index, isFirst, isL
     </select>
   ) : null;
 
-  const short = workoutKey?.replace('Workout', '');
-  const wEmoji = short === 'A' ? '💪' : short === 'B' ? '🏋️' : short === 'C' ? '🧘' : '🏃';
+  const wEmoji = state.workoutIcons[workoutKey] || '🏃';
 
   return (
     <div
@@ -192,8 +199,75 @@ export default function ExerciseCard({ exercise, workoutKey, index, isFirst, isL
         <div className="weight-select-row">
           {trackingElement}
         </div>
-        <div className="sets-row">
-          {setCheckboxes}
+        <div className="sets-row sets-accordion">
+          {incompleteSets.length > 0 ? (
+            <div className="set-accordion">
+              <div className="set-accordion-row">
+                <button
+                  className={`set-accordion-header${setsExpanded ? ' open' : ''}`}
+                  onClick={() => !state.editMode && setSetsExpanded(!setsExpanded)}
+                  disabled={state.editMode}
+                  aria-expanded={setsExpanded}
+                >
+                  <span>
+                    Set {currentSet + 1} of {totalSets}
+                    <span className="set-accordion-time"> ⏰{setTimes[currentSet] || '08:00'}</span>
+                  </span>
+                  <span className="set-accordion-progress">
+                    {completedCount > 0 && (
+                      <span className="set-done-count">{'✅'.repeat(completedCount)}</span>
+                    )}
+                    <span className="accordion-arrow">{setsExpanded ? '▲' : '▼'}</span>
+                  </span>
+                </button>
+                <button
+                  className="set-quick-done"
+                  onClick={() => handleToggleSet(currentSet)}
+                  disabled={state.editMode}
+                  title="Mark current set as done"
+                  aria-label="Mark set as done"
+                >
+                  ✅
+                </button>
+              </div>
+              {setsExpanded && (
+                <div className="set-accordion-body">
+                  {incompleteSets.map(i => (
+                    <button
+                      key={i}
+                      className={`set-option${i === currentSet ? ' current' : ''}`}
+                      onClick={() => handleToggleSet(i)}
+                    >
+                      <span className="set-option-label">
+                        Set {i + 1} <span className="set-option-time">⏰{setTimes[i] || '08:00'}</span>
+                      </span>
+                      <span className="set-option-check">{i === currentSet ? '✅' : '⬜'}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="all-sets-done">All {totalSets} sets done! 🎉</div>
+          )}
+          {state.editMode && (
+            <div className="sets-edit-list">
+              {Array.from({ length: totalSets }, (_, i) => (
+                <div key={i} className="set-edit-item">
+                  <select
+                    className="set-time-toggle"
+                    value={setTimes[i] || '08:00'}
+                    onChange={(e) => setSetTime(ex.id, i, e.target.value)}
+                  >
+                    {['06:00','07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00'].map(t => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Set {i + 1}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

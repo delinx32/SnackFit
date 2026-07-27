@@ -48,8 +48,17 @@ export const DEFAULT_WORKOUT_DAYS = {
   WorkoutC: ['Tue', 'Thu'],
 };
 
+export const DEFAULT_WORKOUT_ICONS = {
+  WorkoutA: '💪',
+  WorkoutB: '🏋️',
+  WorkoutC: '🧘',
+};
+
 export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const DAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+// ── Default Water Schedules ────────────────────────────────
+export const DEFAULT_WATER_SCHEDULES = [];
 
 // ── Initial State ──────────────────────────────────────────
 export function createInitialState() {
@@ -65,7 +74,12 @@ export function createInitialState() {
     theme: 'dark',
     progressDate: '',
     editMode: false,
+    workoutIcons: { ...DEFAULT_WORKOUT_ICONS },
     workoutHistory: [],
     lastCompressMonth: '',
+    waterSchedules: [...DEFAULT_WATER_SCHEDULES],
+    waterChecked: {},
+    tasks: [],
+    taskChecked: {},
   };
 }

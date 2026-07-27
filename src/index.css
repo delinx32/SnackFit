@@ -682,6 +682,70 @@ body {
   border-color: var(--success);
 }
 
+/* ── Dropdown for "Add" button ── */
+.new-item-dropdown {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
+.split-button {
+  display: flex;
+}
+
+.split-button .split-main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
+}
+
+.split-button .split-arrow {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  min-width: 28px;
+  padding: 10px 6px;
+  font-size: 0.6rem;
+  flex: 0 0 auto;
+}
+
+.split-button .split-arrow:hover {
+  background: var(--success-bg);
+  border-color: var(--success);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  min-width: 180px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  z-index: 50;
+  overflow: hidden;
+}
+
+.dropdown-item {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-family: var(--font);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--transition);
+}
+
+.dropdown-item:hover {
+  background: var(--bg-input);
+}
+
+/* ── Today Tab ── */
 .tab-btn.today-tab {
   border-color: var(--warning);
   color: var(--warning);
@@ -704,6 +768,101 @@ body {
 @keyframes pulse-badge {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.7; }
+}
+
+/* Workout Accordion */
+.workout-accordion {
+  flex: 1;
+  min-width: 0;
+}
+
+.workout-accordion-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--font);
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.workout-accordion-header:hover {
+  border-color: var(--accent);
+}
+
+.workout-accordion-header.open {
+  border-color: var(--accent);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--accent);
+  color: #fff;
+}
+
+.accordion-arrow {
+  font-size: 0.6rem;
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.workout-accordion-header.open .accordion-arrow {
+  opacity: 1;
+}
+
+.workout-accordion-body {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.workout-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: var(--font);
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  text-align: left;
+}
+
+.workout-option:last-child {
+  border-bottom: none;
+}
+
+.workout-option:hover {
+  background: var(--bg-input);
+  color: var(--text);
+}
+
+.workout-option.active {
+  background: var(--accent-glow);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.option-badge {
+  font-size: 0.7rem;
+  color: var(--success);
 }
 
 /* ============================================================
@@ -867,6 +1026,44 @@ body {
   color: #fff;
 }
 
+/* Icon picker for edit mode */
+.icon-edit-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+  padding: 8px 0;
+  align-items: center;
+}
+
+.icon-edit-row label.days-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-right: 4px;
+}
+
+.icon-option {
+  font-size: 1.2rem;
+  padding: 4px 6px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+  cursor: pointer;
+  transition: all var(--transition);
+  line-height: 1;
+}
+
+.icon-option:hover {
+  border-color: var(--accent);
+  background: var(--bg-card);
+}
+
+.icon-option.selected {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
 /* Day checkboxes for edit mode */
 .day-edit-row {
   display: flex;
@@ -1011,6 +1208,204 @@ body {
   transition: opacity var(--transition);
 }
 
+/* Set Accordion */
+.sets-accordion {
+  align-items: stretch;
+}
+
+.set-accordion {
+  flex: 1;
+  min-width: 0;
+}
+
+.set-accordion-row {
+  display: flex;
+  gap: 6px;
+}
+
+.set-accordion-header {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: var(--font);
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  min-height: 38px;
+}
+
+.set-accordion-header:hover {
+  border-color: var(--accent);
+}
+
+.set-accordion-header.open {
+  border-color: var(--accent);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--bg-card);
+}
+
+.set-accordion-header:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.set-accordion-time {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.set-accordion-progress {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.set-done-count {
+  font-size: 0.6rem;
+  letter-spacing: -2px;
+}
+
+.set-quick-done {
+  flex-shrink: 0;
+  width: 38px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+}
+
+.set-quick-done:hover {
+  border-color: var(--success);
+  background: var(--success-bg);
+}
+
+.set-quick-done:active {
+  transform: scale(0.95);
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.set-quick-done:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.set-accordion-body {
+  width: 100%;
+  background: var(--bg-card);
+  border: 2px solid var(--accent);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.set-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-family: var(--font);
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  text-align: left;
+}
+
+.set-option:last-child {
+  border-bottom: none;
+}
+
+.set-option:hover {
+  background: var(--bg-input);
+}
+
+.set-option:active {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.set-option-label {
+  flex: 1;
+}
+
+.set-option-time {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.set-option-check {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.all-sets-done {
+  flex: 1;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--success);
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+}
+
+.sets-edit-list {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.set-edit-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.set-edit-item .set-time-toggle {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 0.6rem;
+  font-family: var(--font);
+  padding: 1px 2px;
+  cursor: pointer;
+}
+
 /* ============================================================
    Modal
    ============================================================ */
@@ -1123,6 +1518,272 @@ body {
 .modal-status.show { display: block; }
 .modal-status.success { background: var(--success-bg); color: var(--success); }
 .modal-status.error { background: rgba(255,107,107,0.1); color: var(--danger); }
+
+/* ============================================================
+   Water Tracker
+   ============================================================ */
+
+/* Water tracker wrapper */
+.water-tracker-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 0 0;
+  margin-bottom: 4px;
+}
+
+/* Water tracker button in header area */
+.water-tracker-btn {
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  transition: all var(--transition);
+  padding: 6px 14px;
+  font-family: var(--font);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.water-tracker-btn:hover {
+  border-color: var(--accent);
+  transform: scale(1.05);
+}
+
+.water-tracker-btn.active {
+  border-color: #4fc3f7;
+  background: rgba(79, 195, 247, 0.15);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* Water card in today view */
+.water-card {
+  background: var(--bg-card);
+  border: 2px solid #4fc3f7;
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: all var(--transition);
+  box-shadow: var(--shadow);
+}
+
+.water-card.completed {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  opacity: 0.7;
+}
+
+.water-card-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.water-card-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.water-card-emoji {
+  font-size: 1.5rem;
+}
+
+.water-card-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.water-card-time {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.water-card-check {
+  font-size: 1.4rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  transition: all var(--transition);
+  line-height: 1;
+}
+
+.water-card-check:hover {
+  transform: scale(1.2);
+}
+
+.water-card-check.done {
+  animation: pop 0.3s ease;
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* Water modal */
+.water-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.water-modal h2 {
+  margin-bottom: 0;
+}
+
+.water-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.water-form-group label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.water-select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+.water-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.water-options-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.water-option-btn {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all var(--transition);
+}
+
+.water-option-btn:hover {
+  border-color: var(--accent);
+}
+
+.water-option-btn.selected {
+  background: #4fc3f7;
+  border-color: #4fc3f7;
+  color: #1a1d27;
+}
+
+.water-preview {
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.water-preview label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: block;
+  margin-bottom: 6px;
+}
+
+.water-preview-cards {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.water-preview-chip {
+  background: #4fc3f7;
+  color: #1a1d27;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.water-preview-note {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+  margin-bottom: 0;
+}
+
+.water-modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.water-btn {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all var(--transition);
+  background: var(--bg-card);
+  color: var(--text);
+}
+
+.water-btn:hover {
+  border-color: var(--accent);
+}
+
+.water-btn-primary {
+  background: #4fc3f7;
+  border-color: #4fc3f7;
+  color: #1a1d27;
+}
+
+.water-btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+.water-btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: transparent;
+}
+
+.water-btn-danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.water-btn-cancel {
+  background: transparent;
+  color: var(--text-muted);
+}
 
 /* ============================================================
    Empty State
@@ -1411,4 +2072,831 @@ body {
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================
+   Water Settings View
+   ============================================================ */
+.water-settings-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.water-settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.water-settings-header h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.water-schedule-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: all var(--transition);
+  box-shadow: var(--shadow);
+}
+.water-schedule-card.editing {
+  border-color: var(--accent);
+}
+.water-schedule-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.water-schedule-info {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.5;
+}
+.water-schedule-info strong {
+  color: #4fc3f7;
+}
+.water-schedule-days {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.water-schedule-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.water-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.water-form-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.water-form-row .water-form-group {
+  flex: 1;
+  min-width: 160px;
+}
+.water-day-error {
+  font-size: 0.72rem;
+  color: var(--danger);
+  margin-top: 4px;
+}
+
+.water-option-btn.used {
+  opacity: 0.35;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.water-option-btn.used:hover {
+  border-color: var(--border);
+  background: var(--bg-input);
+}
+
+/* ============================================================
+   Task Tracking
+   ============================================================ */
+
+/* ── Task List View ── */
+.task-list-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.task-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.task-list-header h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.task-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-section-title {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0;
+}
+
+/* ── Task Buttons ── */
+.task-btn {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all var(--transition);
+  background: var(--bg-card);
+  color: var(--text);
+}
+
+.task-btn:hover {
+  border-color: var(--accent);
+}
+
+.task-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.task-btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+.task-btn-secondary {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+
+.task-btn-secondary:hover {
+  background: var(--accent-glow);
+}
+
+.task-btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: transparent;
+}
+
+.task-btn-danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* ── Task Card ── */
+.task-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: all var(--transition);
+  box-shadow: var(--shadow);
+}
+
+.task-card.editing {
+  border-color: var(--accent);
+}
+
+.task-card.completed {
+  opacity: 0.6;
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.task-card-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.task-card-info {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.task-card-info strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.task-card-meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.task-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.task-badge.completed-badge {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+/* ── Task Form ── */
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.task-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-form .form-group label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.task-form .form-group input,
+.task-form .form-group select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-family: var(--font);
+}
+
+.task-form .form-group input:focus,
+.task-form .form-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.task-form .form-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Interval Tabs ── */
+.interval-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.interval-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: center;
+}
+
+.interval-tab:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.interval-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* ── Day Chips (for weekly task days) ── */
+.day-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.day-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--bg-input);
+  color: var(--text-muted);
+  transition: all var(--transition);
+  min-width: 40px;
+  min-height: 38px;
+  font-family: var(--font);
+}
+
+.day-chip:hover {
+  border-color: var(--accent);
+}
+
+.day-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* ── Today View Task Card ── */
+.task-today-card {
+  background: var(--bg-card);
+  border: 2px solid var(--warning);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: all var(--transition);
+  box-shadow: var(--shadow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.task-today-card.checked {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  opacity: 0.7;
+}
+
+.task-today-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.task-today-desc {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-today-meta {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.task-check-btn {
+  font-size: 1.3rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  transition: all var(--transition);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.task-check-btn:hover {
+  transform: scale(1.2);
+}
+
+.task-check-btn.done {
+  animation: pop 0.3s ease;
+}
+
+/* ── Quick Add Task (Today View) ── */
+.quick-add-row {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 4px;
+}
+
+.quick-add-form {
+  background: var(--bg-card);
+  border: 2px dashed var(--warning);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fadeIn 0.3s ease forwards;
+}
+
+.quick-add-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.quick-add-form .form-group input,
+.quick-add-form .form-group select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-family: var(--font);
+}
+
+.quick-add-form .form-group input:focus,
+.quick-add-form .form-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.quick-add-form .form-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+/* ── Task List Items (Card Preview) ── */
+.task-list-items-preview {
+  margin: 6px 0 0 0;
+  padding-left: 18px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.task-list-items-preview li {
+  list-style: disc;
+}
+
+/* ── Task List Items Editor (Form) ── */
+.task-list-items-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task-list-item-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.task-list-item-row input {
+  flex: 1;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-family: var(--font);
+}
+
+.task-list-item-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* ── Today View Task Sub-Items ── */
+.task-today-subitems {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.task-subitem-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text);
+  cursor: pointer;
+  padding: 2px 0;
+  transition: all var(--transition);
+}
+
+.task-subitem-label.checked {
+  opacity: 0.55;
+}
+
+.task-subitem-label.checked span {
+  text-decoration: line-through;
+}
+
+.task-check-btn-sm {
+  font-size: 1rem !important;
+  padding: 3px !important;
+}
+
+/* ── List Task Card (Today View) ── */
+.task-list-card {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* ── Inline Add Item (Today View) ── */
+.task-today-add-item {
+  margin-top: 6px;
+}
+
+.task-add-item-btn {
+  background: none;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-family: var(--font);
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: all var(--transition);
+  width: 100%;
+  text-align: left;
+}
+
+.task-add-item-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.task-add-item-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.task-add-item-form input {
+  flex: 1;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-family: var(--font);
+}
+
+.task-add-item-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* ============================================================
+   Authentication
+   ============================================================ */
+
+/* ── Header Auth Button ── */
+.auth-header-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-header-btn.signed-in {
+  border-color: var(--accent);
+}
+
+.auth-header-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.auth-header-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* ── Auth Modal ── */
+.auth-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.auth-modal-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.auth-description {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  max-width: 300px;
+}
+
+.auth-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 0;
+  color: var(--text-muted);
+}
+
+.auth-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Google Sign-In Button ── */
+.auth-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 280px;
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.auth-google-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--bg-input);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.auth-google-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-google-icon {
+  flex-shrink: 0;
+}
+
+/* ── User Info (signed-in state) ── */
+.auth-user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.auth-user-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  flex-shrink: 0;
+}
+
+.auth-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.auth-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.auth-user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.auth-user-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.auth-user-email {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ── Sign Out Button ── */
+.auth-signout-btn {
+  width: 100%;
+  max-width: 200px;
+  padding: 8px 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.auth-signout-btn:hover:not(:disabled) {
+  background: rgba(255, 107, 107, 0.1);
+}
+
+.auth-signout-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Close Button ── */
+.auth-close-btn {
+  padding: 6px 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.auth-close-btn:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+/* ── Error ── */
+.auth-error {
+  font-size: 0.8rem;
+  color: var(--danger);
+  margin: 0;
+  padding: 6px 12px;
+  background: rgba(255, 107, 107, 0.1);
+  border-radius: 6px;
+  max-width: 280px;
+}
+
+/* ── Sign-in Section ── */
+.auth-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ============================================================
+   Sync Indicator
+   ============================================================ */
+
+.sync-btn.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

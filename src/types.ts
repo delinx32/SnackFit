@@ -42,6 +42,10 @@ export interface WorkoutDaysMap {
   [workoutKey: string]: string[];
 }
 
+export interface WorkoutIconsMap {
+  [workoutKey: string]: string;
+}
+
 export interface ExerciseWeightPrefs {
   [exId: string]: WeightPref;
 }
@@ -111,11 +115,16 @@ export interface AppState {
   theme: 'dark' | 'light';
   progressDate: string;
   editMode: boolean;
+  workoutIcons: WorkoutIconsMap;
   workoutHistory: HistoryEntry[];
   lastCompressMonth: string;
+  waterSchedules: WaterSchedule[];
+  waterChecked: WaterCheckedState;
+  tasks: TaskItem[];
+  taskChecked: TaskCheckedState;
 }
 
-// ── Stored Data (localStorage) ─────────────────────────────
+// ── Stored Data (localStorage legacy / Supabase) ──────────
 
 export interface StoredData {
   config?: WorkoutConfig;
@@ -130,9 +139,55 @@ export interface StoredData {
   progressDate?: string;
   workoutHistory?: HistoryEntry[];
   lastCompressMonth?: string;
+  workoutIcons?: WorkoutIconsMap;
+  waterSchedules?: WaterSchedule[];
+  waterChecked?: WaterCheckedState;
+  tasks?: TaskItem[];
+  taskChecked?: TaskCheckedState;
   version?: number;
   lowWeight?: number;
   highWeight?: number;
+}
+
+// ── Supabase Row Types ─────────────────────────────────────
+
+export type ItemType = 'workout' | 'water' | 'single' | 'list';
+
+export interface ItemRow {
+  id: string;
+  device_id: string;
+  user_id?: string;
+  type: ItemType;
+  label: string;
+  icon: string;
+  schedule: Record<string, unknown>;
+  recurring: boolean;
+  data: Record<string, unknown>;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ItemCompletionRow {
+  id: string;
+  device_id: string;
+  user_id?: string;
+  item_id: string;
+  date: string;
+  completion_data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ProfileRow {
+  id: string;
+  device_id: string;
+  user_id?: string;
+  theme: string;
+  active_view: string;
+  progress_date: string;
+  last_compress_month: string;
+  workout_history: unknown;
+  updated_at: string;
 }
 
 // ── Time Option ────────────────────────────────────────────
@@ -158,10 +213,75 @@ export interface WeightProgression {
   [workoutKey: string]: WeightPoint[];
 }
 
+// ── Water Tracking ────────────────────────────────────────
+
+export interface WaterSchedule {
+  id: string;
+  startTime: string;       // e.g. "08:00"
+  count: number;           // number of cards
+  intervalMinutes: number; // minutes between cards, e.g. 60
+  days: string[];          // e.g. ['Mon','Tue','Wed','Thu','Fri']
+}
+
+export interface WaterCheckedState {
+  [dateKey: string]: {     // e.g. "2026-07-23"
+    [scheduleId: string]: {
+      [cardIdx: number]: boolean;
+    };
+  };
+}
+
 // ── Today Exercise Item ────────────────────────────────────
 
 export interface TodayExerciseItem {
   exercise: Exercise;
   workoutKey: string;
   minTime: string;
+}
+
+export interface TodayWaterItem {
+  scheduleId: string;
+  index: number;
+  time: string;
+}
+
+// ── Task Tracking ──────────────────────────────────────────
+
+export type TaskInterval = 'weekly' | 'monthly' | 'yearly' | 'once';
+
+export type TaskType = 'item' | 'list';
+
+export interface TaskSubItem {
+  id: string;
+  text: string;
+}
+
+export interface TaskItem {
+  id: string;
+  taskType: TaskType;        // 'item' = single checkbox, 'list' = sub-items with individual checkboxes
+  description: string;
+  interval: TaskInterval;
+  dueTime: string;           // e.g. "09:00"
+  days?: string[];           // weekly: ['Mon','Wed','Fri']
+  dayOfMonth?: number;       // monthly: 1-31
+  monthDay?: { month: number; day: number };  // yearly: month 0-11, day 1-31
+  targetDate?: string;       // once: "YYYY-MM-DD"
+  repeating: boolean;
+  completedDate?: string;    // set when a non-repeating task is completed permanently
+  createdAt: string;
+  items?: TaskSubItem[];     // sub-items for 'list' task type
+}
+
+/** Per-task check state: `true` for 'item' tasks, `{ [itemId]: boolean }` for 'list' tasks. */
+export type TaskCheckValue = boolean | { [itemId: string]: boolean };
+
+export interface TaskCheckedState {
+  [dateKey: string]: {
+    [taskId: string]: TaskCheckValue;
+  };
+}
+
+export interface TodayTaskItem {
+  task: TaskItem;
+  time: string;
 }

@@ -1,8 +1,10 @@
 import { useSnackFit } from '../hooks/useSnackFit';
 import { DAY_NAMES, DAY_SHORT } from '../data/defaults';
 
+const ICON_OPTIONS = ['💪', '🏋️', '🧘', '🏃', '🚴', '🏊', '🤸', '⚡', '🔥', '🎯', '🏆', '💥'];
+
 export default function WorkoutSettings() {
-  const { state, setWeight, setAdvancement, toggleWorkoutDay, getWorkoutState } = useSnackFit();
+  const { state, setWeight, setAdvancement, toggleWorkoutDay, setWorkoutIcon, getWorkoutState } = useSnackFit();
 
   if (state.activeWorkout === '__today__' || state.activeWorkout === '__charts__') return null;
 
@@ -72,21 +74,42 @@ export default function WorkoutSettings() {
       </details>
 
       {state.editMode && (
-        <div className="day-edit-row" style={{ display: 'flex' }}>
-          <label className="days-label">Days:</label>
-          <span id="dayChecks" style={{ display: 'flex', gap: '4px', flexWrap: 'nowrap' }}>
-            {DAY_NAMES.map((d, i) => (
-              <label
-                key={d}
-                className={`day-check${activeDays.includes(d) ? ' checked' : ''}`}
-                onClick={(e) => { e.preventDefault(); toggleWorkoutDay(d); }}
-              >
-                <input type="checkbox" checked={activeDays.includes(d)} readOnly />
-                {DAY_SHORT[i]}
-              </label>
-            ))}
-          </span>
-        </div>
+        <>
+          <div className="icon-edit-row">
+            <label className="days-label">Icon:</label>
+            <span style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+              {ICON_OPTIONS.map(icon => {
+                const selected = (state.workoutIcons[state.activeWorkout] || '🏃') === icon;
+                return (
+                  <button
+                    key={icon}
+                    type="button"
+                    className={`icon-option${selected ? ' selected' : ''}`}
+                    onClick={() => setWorkoutIcon(state.activeWorkout, icon)}
+                    title={icon}
+                  >
+                    {icon}
+                  </button>
+                );
+              })}
+            </span>
+          </div>
+          <div className="day-edit-row" style={{ display: 'flex' }}>
+            <label className="days-label">Days:</label>
+            <span id="dayChecks" style={{ display: 'flex', gap: '4px', flexWrap: 'nowrap' }}>
+              {DAY_NAMES.map((d, i) => (
+                <label
+                  key={d}
+                  className={`day-check${activeDays.includes(d) ? ' checked' : ''}`}
+                  onClick={(e) => { e.preventDefault(); toggleWorkoutDay(d); }}
+                >
+                  <input type="checkbox" checked={activeDays.includes(d)} readOnly />
+                  {DAY_SHORT[i]}
+                </label>
+              ))}
+            </span>
+          </div>
+        </>
       )}
     </div>
   );

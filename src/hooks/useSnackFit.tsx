@@ -1,10 +1,12 @@
-import { createContext, useContext, useReducer, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { createContext, useContext, useReducer, useEffect, useCallback, useRef, useState, ReactNode } from 'react';
 import { createInitialState, DEFAULT_WORKOUT_STATE, DEFAULT_WORKOUT_STATES } from '../data/defaults';
-import { loadState, saveState } from '../data/storage';
+import { loadState, saveState, migrateFromLocalStorage } from '../data/storage';
 import { todayKey, getSuggestedWorkout, buildDefaultSetTimes } from '../utils/dates';
 import { generateId } from '../utils/helpers';
 import { upsertDailyHistory, compressHistory } from '../utils/history';
-import type { AppState, StoredData, WorkoutConfig, TrackType, WorkoutState } from '../types';
+import { useRealtimeSync } from './useRealtimeSync';
+import type { SyncState } from './useRealtimeSync';
+import type { AppState, StoredData, WorkoutConfig, TrackType, WorkoutState, WaterSchedule, TaskItem } from '../types';
 
 // ── Action Types ───────────────────────────────────────────
 
@@ -29,12 +31,25 @@ type Action =
   | { type: 'CREATE_WORKOUT'; name: string }
   | { type: 'TOGGLE_WORKOUT_DAY'; day: string }
   | { type: 'IMPORT_CONFIG'; parsed: WorkoutConfig }
-  | { type: 'CLEAR_HISTORY' };
+  | { type: 'CLEAR_HISTORY' }
+  | { type: 'ADD_WATER_SCHEDULE'; schedule: WaterSchedule }
+  | { type: 'UPDATE_WATER_SCHEDULE'; schedule: WaterSchedule }
+  | { type: 'DELETE_WATER_SCHEDULE'; scheduleId: string }
+  | { type: 'TOGGLE_WATER_CARD'; scheduleId: string; cardIdx: number }
+  | { type: 'SET_WORKOUT_ICON'; workout: string; icon: string }
+  | { type: 'ADD_TASK'; task: TaskItem }
+  | { type: 'UPDATE_TASK'; task: TaskItem }
+  | { type: 'DELETE_TASK'; taskId: string }
+  | { type: 'TOGGLE_TASK_COMPLETE'; taskId: string }
+  | { type: 'TOGGLE_TASK_LIST_ITEM'; taskId: string; itemId: string }
+  | { type: 'ADD_TASK_LIST_ITEM'; taskId: string; text: string }
+  | { type: 'RELOAD_FROM_REMOTE'; stored: StoredData | null };
 
 // ── Context Type ───────────────────────────────────────────
 
 interface SnackFitContextValue {
   state: AppState;
+  loading: boolean;
   getWorkoutState: () => WorkoutState;
   setActiveWorkout: (workout: string) => void;
   toggleSet: (exId: string, setIdx: number, workoutKey?: string) => void;
@@ -55,6 +70,19 @@ interface SnackFitContextValue {
   toggleWorkoutDay: (day: string) => void;
   importConfig: (parsed: WorkoutConfig) => void;
   clearHistory: () => void;
+  addWaterSchedule: (schedule: WaterSchedule) => void;
+  updateWaterSchedule: (schedule: WaterSchedule) => void;
+  deleteWaterSchedule: (scheduleId: string) => void;
+  toggleWaterCard: (scheduleId: string, cardIdx: number) => void;
+  setWorkoutIcon: (workout: string, icon: string) => void;
+  addTask: (task: TaskItem) => void;
+  updateTask: (task: TaskItem) => void;
+  deleteTask: (taskId: string) => void;
+  toggleTaskComplete: (taskId: string) => void;
+  toggleTaskListItem: (taskId: string, itemId: string) => void;
+  addTaskListItem: (taskId: string, text: string) => void;
+  syncState: SyncState;
+  refreshNow: () => Promise<void>;
 }
 
 const SnackFitContext = createContext<SnackFitContextValue | null>(null);
@@ -105,6 +133,11 @@ function reducer(state: AppState, action: Action): AppState {
         }
       }
 
+      // Workout icons
+      if (stored && stored.workoutIcons) {
+        newState.workoutIcons = { ...stored.workoutIcons };
+      }
+
       // Workout days
       if (stored && stored.workoutDays) {
         newState.workoutDays = {};
@@ -136,12 +169,28 @@ function reducer(state: AppState, action: Action): AppState {
         newState.lastCompressMonth = currentMonth;
       }
 
+      // Water schedules
+      newState.waterSchedules = (stored && stored.waterSchedules) ? stored.waterSchedules : [];
+      newState.waterChecked = (stored && stored.waterChecked) ? stored.waterChecked : {};
+
+      // Tasks
+      newState.tasks = (stored && stored.tasks) ? stored.tasks : [];
+      newState.taskChecked = (stored && stored.taskChecked) ? stored.taskChecked : {};
+
       // Active workout
       if (stored && stored.activeWorkout && stored.activeWorkout !== '__today__' && stored.activeWorkout !== '__charts__' && newState.config[stored.activeWorkout]) {
         newState.activeWorkout = stored.activeWorkout;
       } else {
-        const suggested = getSuggestedWorkout(newState.config, newState.workoutDays, newState.lastCompletedByDay);
-        newState.activeWorkout = suggested || Object.keys(newState.config)[0] || 'WorkoutA';
+        // Default to Today view if there are workouts scheduled for today
+        const now = new Date();
+        const todayName = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()];
+        const hasToday = Object.keys(newState.config).some(wk => (newState.workoutDays[wk] || []).includes(todayName));
+        if (hasToday) {
+          newState.activeWorkout = '__today__';
+        } else {
+          const suggested = getSuggestedWorkout(newState.config, newState.workoutDays, newState.lastCompletedByDay);
+          newState.activeWorkout = suggested || Object.keys(newState.config)[0] || 'WorkoutA';
+        }
       }
 
       // Checked sets / progress date
@@ -249,7 +298,11 @@ function reducer(state: AppState, action: Action): AppState {
     }
 
     case 'RESET_DAILY_PROGRESS': {
-      return { ...state, checkedSets: {}, progressDate: todayKey() };
+      // Clear completedDate from non-repeating tasks so they reappear
+      const tasks = state.tasks.map(t =>
+        !t.repeating && t.completedDate ? { ...t, completedDate: undefined } : t
+      );
+      return { ...state, checkedSets: {}, progressDate: todayKey(), waterChecked: {}, taskChecked: {}, tasks };
     }
 
     case 'CHECK_DAY_ROLLOVER': {
@@ -259,6 +312,8 @@ function reducer(state: AppState, action: Action): AppState {
         checkedSets: {},
         progressDate: todayKey(),
         editMode: false,
+        waterChecked: {},
+        taskChecked: {},
       };
       const suggested = getSuggestedWorkout(newState.config, newState.workoutDays, newState.lastCompletedByDay);
       newState.activeWorkout = suggested || Object.keys(newState.config)[0] || 'WorkoutA';
@@ -347,7 +402,8 @@ function reducer(state: AppState, action: Action): AppState {
       const config = { ...state.config, [name]: [] };
       const workoutState = { ...state.workoutState, [name]: { ...DEFAULT_WORKOUT_STATE } };
       const workoutDays = { ...state.workoutDays, [name]: [] };
-      return { ...state, config, workoutState, workoutDays, activeWorkout: name };
+      const workoutIcons = { ...state.workoutIcons, [name]: '🏃' };
+      return { ...state, config, workoutState, workoutDays, workoutIcons, activeWorkout: name };
     }
 
     case 'TOGGLE_WORKOUT_DAY': {
@@ -367,11 +423,13 @@ function reducer(state: AppState, action: Action): AppState {
       const keys = Object.keys(parsed);
       const newWorkoutState = {};
       const newWorkoutDays = {};
+      const newWorkoutIcons = { ...state.workoutIcons };
       for (const key of keys) {
         newWorkoutState[key] = state.workoutState[key]
           ? { ...state.workoutState[key] }
           : { ...DEFAULT_WORKOUT_STATE };
         newWorkoutDays[key] = state.workoutDays[key] || [];
+        if (!newWorkoutIcons[key]) newWorkoutIcons[key] = '🏃';
       }
       return {
         ...state,
@@ -379,6 +437,7 @@ function reducer(state: AppState, action: Action): AppState {
         checkedSets: {},
         workoutState: newWorkoutState,
         workoutDays: newWorkoutDays,
+        workoutIcons: newWorkoutIcons,
         exerciseWeightPrefs: {},
         setTargetTimes: buildDefaultSetTimes(parsed),
         activeWorkout: (state.activeWorkout !== '__today__' && state.activeWorkout !== '__charts__' && !parsed[state.activeWorkout]) ? keys[0] : state.activeWorkout,
@@ -389,6 +448,185 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, workoutHistory: [], lastCompressMonth: '' };
     }
 
+    case 'ADD_WATER_SCHEDULE': {
+      // Validate no day overlap with existing schedules
+      const newDays = action.schedule.days;
+      const hasOverlap = state.waterSchedules.some(s =>
+        s.id !== action.schedule.id && s.days.some(d => newDays.includes(d))
+      );
+      if (hasOverlap) return state; // silently reject overlapping schedules
+      return { ...state, waterSchedules: [...state.waterSchedules, action.schedule] };
+    }
+
+    case 'UPDATE_WATER_SCHEDULE': {
+      const newDays = action.schedule.days;
+      const hasOverlap = state.waterSchedules.some(s =>
+        s.id !== action.schedule.id && s.days.some(d => newDays.includes(d))
+      );
+      if (hasOverlap) return state;
+      return {
+        ...state,
+        waterSchedules: state.waterSchedules.map(s =>
+          s.id === action.schedule.id ? action.schedule : s
+        ),
+      };
+    }
+
+    case 'DELETE_WATER_SCHEDULE': {
+      return {
+        ...state,
+        waterSchedules: state.waterSchedules.filter(s => s.id !== action.scheduleId),
+      };
+    }
+
+    case 'TOGGLE_WATER_CARD': {
+      const { scheduleId, cardIdx } = action;
+      const dateKey = todayKey();
+      const waterChecked = { ...state.waterChecked };
+      if (!waterChecked[dateKey]) waterChecked[dateKey] = {};
+      if (!waterChecked[dateKey][scheduleId]) waterChecked[dateKey][scheduleId] = {};
+      waterChecked[dateKey] = {
+        ...waterChecked[dateKey],
+        [scheduleId]: {
+          ...waterChecked[dateKey][scheduleId],
+          [cardIdx]: !(waterChecked[dateKey][scheduleId] && waterChecked[dateKey][scheduleId][cardIdx]),
+        },
+      };
+      return { ...state, waterChecked };
+    }
+
+    case 'ADD_TASK': {
+      return { ...state, tasks: [...state.tasks, action.task] };
+    }
+
+    case 'UPDATE_TASK': {
+      return {
+        ...state,
+        tasks: state.tasks.map(t => t.id === action.task.id ? action.task : t),
+      };
+    }
+
+    case 'DELETE_TASK': {
+      return {
+        ...state,
+        tasks: state.tasks.filter(t => t.id !== action.taskId),
+      };
+    }
+
+    case 'TOGGLE_TASK_COMPLETE': {
+      const { taskId } = action;
+      const dateKey = todayKey();
+      const task = state.tasks.find(t => t.id === taskId);
+      const taskChecked = { ...state.taskChecked };
+      if (!taskChecked[dateKey]) taskChecked[dateKey] = {};
+
+      // For 'list' tasks, toggle all sub-items at once
+      if (task && task.taskType === 'list' && task.items && task.items.length > 0) {
+        const current = taskChecked[dateKey][taskId];
+        const allChecked = typeof current === 'object' && current !== null
+          ? task.items!.every(item => (current as { [itemId: string]: boolean })[item.id] === true)
+          : false;
+        const newItems: { [itemId: string]: boolean } = {};
+        for (const item of task.items) {
+          newItems[item.id] = !allChecked;
+        }
+        taskChecked[dateKey] = {
+          ...taskChecked[dateKey],
+          [taskId]: newItems,
+        };
+      } else {
+        // For 'item' tasks, toggle the simple boolean
+        const prev = taskChecked[dateKey][taskId];
+        taskChecked[dateKey] = {
+          ...taskChecked[dateKey],
+          [taskId]: !(prev === true),
+        };
+      }
+
+      // If marking complete and task is non-repeating, set completedDate
+      // If unchecking a completed non-repeating task, clear completedDate
+      const checkVal = taskChecked[dateKey][taskId];
+      const isNowComplete = task && task.taskType === 'list' && task.items && task.items.length > 0
+        ? (typeof checkVal === 'object' && checkVal !== null
+            ? task.items.every(item => (checkVal as { [itemId: string]: boolean })[item.id] === true)
+            : false)
+        : checkVal === true;
+      let tasks = state.tasks;
+      if (task && !task.repeating) {
+        if (isNowComplete && !task.completedDate) {
+          tasks = state.tasks.map(t =>
+            t.id === taskId ? { ...t, completedDate: dateKey } : t
+          );
+        } else if (!isNowComplete && task.completedDate) {
+          tasks = state.tasks.map(t =>
+            t.id === taskId ? { ...t, completedDate: undefined } : t
+          );
+        }
+      }
+
+      return { ...state, taskChecked, tasks };
+    }
+
+    case 'TOGGLE_TASK_LIST_ITEM': {
+      const { taskId, itemId } = action;
+      const dateKey = todayKey();
+      const task = state.tasks.find(t => t.id === taskId);
+      const taskChecked = { ...state.taskChecked };
+      if (!taskChecked[dateKey]) taskChecked[dateKey] = {};
+
+      const current = taskChecked[dateKey][taskId];
+      const existing: { [itemId: string]: boolean } =
+        typeof current === 'object' && current !== null ? { ...current } : {};
+      existing[itemId] = !existing[itemId];
+
+      taskChecked[dateKey] = {
+        ...taskChecked[dateKey],
+        [taskId]: existing,
+      };
+
+      // Auto-complete: cross-reference against task.items (not just toggled keys)
+      const allChecked = task && task.items && task.items.length > 0
+        ? task.items.every(item => existing[item.id] === true)
+        : false;
+      let tasks = state.tasks;
+      if (task && !task.repeating) {
+        if (allChecked && !task.completedDate) {
+          tasks = state.tasks.map(t =>
+            t.id === taskId ? { ...t, completedDate: dateKey } : t
+          );
+        } else if (!allChecked && task.completedDate) {
+          tasks = state.tasks.map(t =>
+            t.id === taskId ? { ...t, completedDate: undefined } : t
+          );
+        }
+      }
+
+      return { ...state, taskChecked, tasks };
+    }
+
+    case 'ADD_TASK_LIST_ITEM': {
+      const { taskId, text } = action;
+      if (!text.trim()) return state;
+      const newItem = { id: generateId(), text: text.trim() };
+      const tasks = state.tasks.map(t =>
+        t.id === taskId && t.taskType === 'list'
+          ? { ...t, items: [...(t.items || []), newItem] }
+          : t
+      );
+      return { ...state, tasks };
+    }
+
+    case 'SET_WORKOUT_ICON': {
+      const { workout, icon } = action;
+      const workoutIcons = { ...state.workoutIcons, [workout]: icon };
+      return { ...state, workoutIcons };
+    }
+
+    case 'RELOAD_FROM_REMOTE': {
+      // Reuse INIT logic for remote reload (preserves local checked sets)
+      return reducer(state, { type: 'INIT', stored: action.stored });
+    }
+
     default:
       return state;
   }
@@ -397,18 +635,74 @@ function reducer(state: AppState, action: Action): AppState {
 // ── Provider ───────────────────────────────────────────────
 
 export function SnackFitProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, null, () => {
-    const stored = loadState();
-    return reducer(createInitialState(), { type: 'INIT', stored });
-  });
+  const [loading, setLoading] = useState(true);
+  const [state, dispatch] = useReducer(reducer, null, () =>
+    reducer(createInitialState(), { type: 'INIT', stored: null })
+  );
 
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  // Auto-save on state changes
+  // Async initial load from Supabase (with localStorage migration)
   useEffect(() => {
-    saveState(state);
-  }, [state]);
+    let cancelled = false;
+    async function init() {
+      try {
+        // Try migrating legacy localStorage data first
+        await migrateFromLocalStorage();
+        // Load state from Supabase
+        const stored = await loadState();
+        if (!cancelled) {
+          dispatch({ type: 'INIT', stored });
+          setLoading(false);
+        }
+      } catch (e) {
+        console.warn('SnackFit: init load failed, using defaults', e);
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    init();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Auto-save on state changes (skip during initial load)
+  const savePendingRef = useRef(false);
+  const markSavedRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    if (loading) return; // Don't save during initial load
+    // Debounce saves to avoid flooding Supabase on rapid changes
+    savePendingRef.current = true;
+    const timer = setTimeout(() => {
+      savePendingRef.current = false;
+      saveState(stateRef.current).then(() => {
+        markSavedRef.current();
+      });
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      // Flush pending save on unmount
+      if (savePendingRef.current) {
+        saveState(stateRef.current).then(() => {
+          markSavedRef.current();
+        });
+        savePendingRef.current = false;
+      }
+    };
+  }, [state, loading]);
+
+  // ── Cross-device realtime sync ──────────────────────────
+  const handleRemoteChange = useCallback((stored: StoredData | null) => {
+    dispatch({ type: 'RELOAD_FROM_REMOTE', stored });
+  }, []);
+
+  const { syncState, markSaved, refreshNow } = useRealtimeSync(
+    handleRemoteChange,
+    !loading,
+  );
+  markSavedRef.current = markSaved;
 
   // Day rollover check
   useEffect(() => {
@@ -451,10 +745,21 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     toggleWorkoutDay: useCallback((day) => dispatch({ type: 'TOGGLE_WORKOUT_DAY', day }), []),
     importConfig: useCallback((parsed) => dispatch({ type: 'IMPORT_CONFIG', parsed }), []),
     clearHistory: useCallback(() => dispatch({ type: 'CLEAR_HISTORY' }), []),
+    addWaterSchedule: useCallback((schedule) => dispatch({ type: 'ADD_WATER_SCHEDULE', schedule }), []),
+    updateWaterSchedule: useCallback((schedule) => dispatch({ type: 'UPDATE_WATER_SCHEDULE', schedule }), []),
+    deleteWaterSchedule: useCallback((scheduleId) => dispatch({ type: 'DELETE_WATER_SCHEDULE', scheduleId }), []),
+    toggleWaterCard: useCallback((scheduleId, cardIdx) => dispatch({ type: 'TOGGLE_WATER_CARD', scheduleId, cardIdx }), []),
+    setWorkoutIcon: useCallback((workout, icon) => dispatch({ type: 'SET_WORKOUT_ICON', workout, icon }), []),
+    addTask: useCallback((task) => dispatch({ type: 'ADD_TASK', task }), []),
+    updateTask: useCallback((task) => dispatch({ type: 'UPDATE_TASK', task }), []),
+    deleteTask: useCallback((taskId) => dispatch({ type: 'DELETE_TASK', taskId }), []),
+    toggleTaskComplete: useCallback((taskId) => dispatch({ type: 'TOGGLE_TASK_COMPLETE', taskId }), []),
+    toggleTaskListItem: useCallback((taskId, itemId) => dispatch({ type: 'TOGGLE_TASK_LIST_ITEM', taskId, itemId }), []),
+    addTaskListItem: useCallback((taskId, text) => dispatch({ type: 'ADD_TASK_LIST_ITEM', taskId, text }), []),
   };
 
   return (
-    <SnackFitContext.Provider value={{ state, getWorkoutState, ...actions }}>
+    <SnackFitContext.Provider value={{ state, loading, getWorkoutState, syncState, refreshNow, ...actions }}>
       {children}
     </SnackFitContext.Provider>
   );

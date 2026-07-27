@@ -53,6 +53,24 @@ export default function ProgressBar() {
         allTimes.push(...times);
       }
     }
+
+    // Count water cards for today view
+    const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    for (const sched of state.waterSchedules) {
+      if (!sched.days.includes(dayName)) continue;
+      const { startTime, count, intervalMinutes } = sched;
+      const [sh, sm] = startTime.split(':').map(Number);
+      let totalMin = sh * 60 + sm;
+      for (let i = 0; i < count; i++) {
+        const h = Math.floor(totalMin / 60) % 24;
+        const m = totalMin % 60;
+        const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        total++;
+        allTimes.push(time);
+        if (state.waterChecked[dateKey] && state.waterChecked[dateKey][sched.id] && state.waterChecked[dateKey][sched.id][i]) completed++;
+        totalMin += intervalMinutes;
+      }
+    }
   } else {
     const exercises = state.config[state.activeWorkout] || [];
     for (const ex of exercises) {
@@ -105,7 +123,7 @@ export default function ProgressBar() {
           className={`btn-sm edit-toggle${state.editMode ? ' active' : ''}`}
           onClick={toggleEditMode}
         >
-          {state.editMode ? '✅ Done Editing' : '✏️ Edit Workout'}
+          {state.editMode ? '✅ Done Editing' : '✏️ Edit'}
         </button>
         {hasHistory && state.activeWorkout !== '__charts__' && (
           <button className="btn-sm danger" onClick={() => { if (confirm('Clear all workout history? This cannot be undone.')) clearHistory(); }}>
