@@ -664,18 +664,32 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  // Async initial load from Supabase (with localStorage migration)
+  // Async initial load from Supabase (with localStorage migration as fallback)
   useEffect(() => {
     let cancelled = false;
     async function init() {
       try {
-        // Try migrating legacy localStorage data first
-        await migrateFromLocalStorage();
-        // Load state from Supabase
+        // Load from Supabase first — it's the source of truth
         const stored = await loadState();
         if (!cancelled) {
-          dispatch({ type: 'INIT', stored });
-          setLoading(false);
+          if (stored) {
+            // Supabase has data: use it, skip migration
+            dispatch({ type: 'INIT', stored });
+          } else {
+            // No Supabase data: try migrating from localStorage, then fall back to defaults
+            const migrated = await migrateFromLocalStorage();
+            if (!cancelled) {
+              if (migrated) {
+                // Re-load after migration to get the freshly saved data
+                const afterMigrate = await loadState();
+                dispatch({ type: 'INIT', stored: afterMigrate });
+              } else {
+                // Nothing in Supabase, nothing in localStorage — use defaults
+                dispatch({ type: 'INIT', stored: null });
+              }
+            }
+          }
+          if (!cancelled) setLoading(false);
         }
       } catch (e) {
         console.warn('SnackFit: init load failed, using defaults', e);
