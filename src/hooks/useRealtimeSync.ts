@@ -101,7 +101,7 @@ export function useRealtimeSync(
         { event: '*', schema: 'public', table: 'profiles', filter: profileFilter },
         (payload) => {
           const changeTime = new Date(payload.commit_timestamp).getTime();
-          if (changeTime < lastSavedRef.current + 2000) return;
+          if (changeTime < lastSavedRef.current + 5000) return;
           if (debounceTimer) clearTimeout(debounceTimer);
           debounceTimer = setTimeout(() => { refreshNow(); }, 1000);
         },
@@ -111,7 +111,7 @@ export function useRealtimeSync(
         { event: '*', schema: 'public', table: 'items', filter: itemsFilter },
         (payload) => {
           const changeTime = new Date(payload.commit_timestamp).getTime();
-          if (changeTime < lastSavedRef.current + 2000) return;
+          if (changeTime < lastSavedRef.current + 5000) return;
           if (debounceTimer) clearTimeout(debounceTimer);
           debounceTimer = setTimeout(() => { refreshNow(); }, 1000);
         },
@@ -121,7 +121,7 @@ export function useRealtimeSync(
         { event: '*', schema: 'public', table: 'item_completions', filter: itemsFilter },
         (payload) => {
           const changeTime = new Date(payload.commit_timestamp).getTime();
-          if (changeTime < lastSavedRef.current + 2000) return;
+          if (changeTime < lastSavedRef.current + 5000) return;
           if (debounceTimer) clearTimeout(debounceTimer);
           debounceTimer = setTimeout(() => { refreshNow(); }, 1000);
         },

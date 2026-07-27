@@ -637,8 +637,15 @@ function reducer(state: AppState, action: Action): AppState {
     }
 
     case 'RELOAD_FROM_REMOTE': {
-      // Reuse INIT logic for remote reload (preserves local checked sets)
-      return reducer(state, { type: 'INIT', stored: action.stored } as any);
+      // Reuse INIT logic for remote reload but preserve editMode and checkedSets
+      const reloaded = reducer(state, { type: 'INIT', stored: action.stored } as any);
+      return {
+        ...reloaded,
+        editMode: state.editMode,
+        checkedSets: state.checkedSets,
+        waterChecked: state.waterChecked,
+        taskChecked: state.taskChecked,
+      };
     }
 
     default:
@@ -681,12 +688,13 @@ export function SnackFitProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, []);
 
-  // Auto-save on state changes (skip during initial load)
+  // Auto-save on state changes (skip during initial load and edit mode)
   const savePendingRef = useRef(false);
   const markSavedRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (loading) return; // Don't save during initial load
+    if (state.editMode) return; // Don't auto-save during edit mode — save on exit instead
     // Debounce saves to avoid flooding Supabase on rapid changes
     savePendingRef.current = true;
     const timer = setTimeout(() => {
